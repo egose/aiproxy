@@ -87,6 +87,80 @@ provider "github-copilot" "copilot" {
 	}
 }
 
+func TestListUpstreamCopilotModelsAdvertisedEndpoints(t *testing.T) {
+	const catalog = `[
+  {"id":"chat-remote","display_name":"Chat Model","supported_endpoints":["/chat/completions"]},
+  {"id":"responses-remote","supported_endpoints":["/responses"]},
+  {"id":"messages-remote","supported_endpoints":["/v1/messages","/responses"]},
+  {"id":"multi-endpoint","supported_endpoints":["/v1/messages","/responses","/unknown","/chat/completions","/responses"]},
+  {"id":"gpt-4.1","vendor":"OpenAI"},
+  {"id":"malformed","supported_endpoints":"/chat/completions"},
+  {"id":"mixed-types","supported_endpoints":["/responses",42]},
+  {"id":"null-member","supported_endpoints":["/v1/messages",null]},
+  {"id":"null","supported_endpoints":null},
+  {"id":"empty","supported_endpoints":[]},
+  {"id":"unknown","supported_endpoints":["/v1/chat/completions","/messages","/Responses"]}
+]`
+	const want = `Provider "copilot" (github-copilot) — 11 upstream model(s):
+  chat-remote — Chat Model (configured as copilot/public-chat) [advertised endpoints: /chat/completions]
+  responses-remote (not in config) [advertised endpoints: /responses]
+  messages-remote (not in config) [advertised endpoints: /responses, /v1/messages]
+  multi-endpoint (not in config) [advertised endpoints: /chat/completions, /responses, /v1/messages]
+  gpt-4.1 (not in config) [advertised endpoints: unknown]
+  malformed (not in config) [advertised endpoints: unknown]
+  mixed-types (not in config) [advertised endpoints: unknown]
+  null-member (not in config) [advertised endpoints: unknown]
+  null (not in config) [advertised endpoints: unknown]
+  empty (not in config) [advertised endpoints: unknown]
+  unknown (not in config) [advertised endpoints: unknown]
+`
+	secretsPath := filepath.Join(t.TempDir(), "keys.json")
+	writeCopilotSidecar(t, secretsPath, "main", "gho_test-token")
+	for _, tc := range []struct{ name, body string }{
+		{"wrapped", `{"data":` + catalog + `}`},
+		{"bare", catalog},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				_, _ = w.Write([]byte(tc.body))
+			}))
+			defer srv.Close()
+			cfg := writeModelsConfig(t, `
+listener "http" "public" { address = "127.0.0.1:0" }
+auth "main" { mode = "none" }
+provider "github-copilot" "copilot" {
+  base_url = "`+srv.URL+`"
+  credential_ref {
+    path = "`+secretsPath+`"
+    name = "main"
+  }
+  model "public-chat" { upstream_name = "chat-remote" }
+}
+`)
+			var stdout, stderr bytes.Buffer
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			if err := runModels(ctx, cfg, true, "copilot", true, &stdout, &stderr); err != nil {
+				t.Fatalf("runModels upstream: %v (stderr=%s)", err, &stderr)
+			}
+			if got := stdout.String(); got != want {
+				t.Fatalf("upstream output got:\n%s\nwant:\n%s", got, want)
+			}
+
+			stdout.Reset()
+			if err := runModels(ctx, cfg, true, "copilot", false, &stdout, &stderr); err != nil {
+				t.Fatalf("runModels local: %v (stderr=%s)", err, &stderr)
+			}
+			const wantLocal = `Provider "copilot" (github-copilot) — 1 model(s):
+  copilot/public-chat [chat] (upstream: chat-remote)
+`
+			if got := stdout.String(); got != wantLocal {
+				t.Fatalf("local output got:\n%s\nwant:\n%s", got, wantLocal)
+			}
+		})
+	}
+}
+
 func TestListUpstreamCopilotModelsFailureSurfacesRelogin(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"error":"unauthorized"}`, http.StatusUnauthorized)

@@ -15,9 +15,9 @@ OAuth application/account. This plan now closes **hermetically verified
 implementation**, not live GitHub compatibility or entitlement. No real client ID,
 login or authenticated external traffic is required for its remaining tasks.
 
-Live verification is a separate deferred task in
-`20260927-102347-copilot-live-compatibility.md` (COPILOT-LIVE-01). Its unknowns remain
-real: mock fixtures cannot establish direct-Bearer acceptance, model availability,
+Live verification remains deferred in
+[COPILOT-LIVE-01](20260927-102347-copilot-live-compatibility.md#task-copilot-live-01-establish-real-client-and-account-compatibility).
+Mock fixtures cannot establish direct-Bearer acceptance, model availability,
 required headers or exchange/refresh needs on GitHub. Public docs must say
 "hermetically verified; live GitHub compatibility unverified" without claiming
 production compatibility. Normal production login still requires an explicitly
@@ -42,8 +42,9 @@ with no nested agents/commits or `CHANGELOG.md` edits. Preserve extensive incomi
 uncommitted BOUNDARY/SAFE/LIFE/FLOW/TUI/EDGE work. Follow AGENTS.md and
 `task-as-you-go skill`; use apply_patch.
 Set only the owned task in_progress; append actual Completion evidence before
-completed. COPILOT-06 must be independent of the implementer. The unrelated pending
-SECRET-04 remains outside this user-approved Copilot scope.
+completed. COPILOT-06 must be independent of the implementer. At the 2026-09-27 review,
+[SECRET-04](20260913-113100-ingress-secret-guardrails.md#task-secret-04-verify-end-to-end-behavior-and-publish-the-contract)
+was pending and outside the Copilot scope.
 
 Current coverage analysis (source inspection, no new baseline suite):
 

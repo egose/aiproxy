@@ -261,17 +261,17 @@ Alias targets additionally honor upstream retry advice as a cross-request cooldo
 
 ## Provider Types
 
-| Provider type       | Behavior                           | Notes                                                   |
-| ------------------- | ---------------------------------- | ------------------------------------------------------- |
-| `openai`            | Pass-through OpenAI adapter        | Sends OpenAI-style requests upstream                    |
-| `openai-compatible` | Pass-through compatible adapter    | Requires `base_url`                                     |
-| `anthropic`         | Translated + native messages       | Supports chat, responses and native messages            |
-| `gemini`            | Translated provider-native adapter | Supports chat, responses, and embeddings                |
-| `opencode-zen`      | Native or translated, per protocol | Requires per-model `protocol`; Zen service              |
-| `opencode-go`       | Native or translated, per protocol | Requires per-model `protocol`; Go service               |
-| `github-copilot`    | Pass-through chat-only adapter     | Device-flow login; `credential_ref`; chat JSON/SSE only |
-| `zenmux`            | Pass-through OpenAI adapter        | Defaults to `https://zenmux.ai/api/v1`                  |
-| `openrouter`        | Pass-through OpenAI adapter        | Defaults to `https://openrouter.ai/api/v1`              |
+| Provider type       | Behavior                           | Notes                                                                                        |
+| ------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------- |
+| `openai`            | Pass-through OpenAI adapter        | Sends OpenAI-style requests upstream                                                         |
+| `openai-compatible` | Pass-through compatible adapter    | Requires `base_url`                                                                          |
+| `anthropic`         | Translated + native messages       | Supports chat, responses and native messages                                                 |
+| `gemini`            | Translated provider-native adapter | Supports chat, responses, and embeddings                                                     |
+| `opencode-zen`      | Native or translated, per protocol | Requires per-model `protocol`; Zen service                                                   |
+| `opencode-go`       | Native or translated, per protocol | Requires per-model `protocol`; Go service                                                    |
+| `github-copilot`    | Native pass-through                | Device-flow login; chat by default, per-model Responses and Messages opt-ins (mock-verified) |
+| `zenmux`            | Pass-through OpenAI adapter        | Defaults to `https://zenmux.ai/api/v1`                                                       |
+| `openrouter`        | Pass-through OpenAI adapter        | Defaults to `https://openrouter.ai/api/v1`                                                   |
 
 For `openai`, `openai-compatible`, `zenmux`, and `openrouter`, the proxy stays close to pass-through behavior. For translated providers, the proxy maps between the public OpenAI-style contract and the provider-native request and response shape.
 
@@ -389,11 +389,23 @@ required GitHub headers, model availability, or exchange/refresh needs. See
 [mock-only verification](operations.md#mock-only-copilot-verification). Example
 model names are illustrative; live verification remains separately deferred.
 
-`github-copilot` is a chat-only provider backed by a device-flow login. It
-serves `POST /v1/chat/completions` (JSON and SSE); `responses`, `embeddings`,
-`images`, and audio are rejected before upstream I/O. The default origin is
-`https://api.githubcopilot.com`; `base_url` is an optional transport override
-only and never changes auth or header behavior.
+`github-copilot` uses a saved device-flow login for native JSON and SSE:
+
+| Public POST            | Upstream POST             | Model capability              |
+| ---------------------- | ------------------------- | ----------------------------- |
+| `/v1/chat/completions` | `{base}/chat/completions` | `chat` (default)              |
+| `/v1/responses`        | `{base}/responses`        | `responses` (explicit opt-in) |
+| `/v1/messages`         | `{base}/v1/messages`      | `messages` (explicit opt-in)  |
+
+Omitting `capabilities` or setting `[]` enables chat. Use `["responses"]` for
+a Responses-only model, `["messages"]` for a Messages-only model, or list
+multiple capabilities when the upstream model offers multiple endpoints. This
+works for declared HCL/JSON models and managed models in the web provider form
+or admin API. An alias serves the operations common to all its targets. Copilot
+models do not use `protocol`, and model-ID passthrough rules remain chat-only.
+The default base is `https://api.githubcopilot.com`; a `base_url` override
+retains its path prefix and uses the same credential and header policy. A
+base ending in `/v1` or `/v1/` uses that segment once for Messages.
 
 Provisioning uses your own public OAuth client ID (no secret):
 
@@ -423,15 +435,49 @@ provider "github-copilot" "copilot" {
 providers require their own local `credential_ref`. The token activates on
 restart/`SIGHUP`; sidecar-only changes are inert until reload, failed reloads
 keep the old runtime, and upstream `401`/`403` means re-run `login` with the
-same client ID/name and reload. The adapter sets its built-in headers
-(`Authorization` from the stored login, proxy `User-Agent`,
-`X-GitHub-Api-Version`, `Openai-Intent`, derived `x-initiator: user`, vision
-only on image bodies). Static inference may also add non-reserved
-[fixed upstream headers](configuration.md#fixed-upstream-headers).
-Inbound auth/cookies/`x-api-key`/caller Copilot metadata are stripped.
-`GET {base}/models` listing shares the same auth
-without changing the static proxy inventory. See `examples/github-copilot.hcl`
-for a complete config.
+same client ID/name and reload. All three operations use the stored bearer and
+the configured `user_agent` or `forward_user_agent` policy. Chat uses
+`X-GitHub-Api-Version: 2026-06-01`, `OpenAI-Intent: conversation-edits`, and
+`X-Initiator: user`. Responses and Messages use `X-GitHub-Api-Version: 2026-08-01`
+and select `Accept` from `stream`:
+
+- Responses uses `OpenAI-Intent: conversation` and sets `Copilot-Vision-Request: true`
+  for `input_image` parts in `input[].content` or in tool-result output. It omits
+  Anthropic version and beta headers. See the [Responses example](config-examples.md#opt-in-to-native-responses).
+- Messages uses `OpenAI-Intent: messages-proxy` and fixed `Anthropic-Version: 2023-06-01`.
+  It sets `Copilot-Vision-Request: true` for `image` blocks in `messages[].content`
+  or in a `tool_result` block's `content`. It forwards native thinking and tool
+  blocks without encrypted-reasoning stripping. See the [Messages example](config-examples.md#opt-in-to-native-messages).
+
+Responses and Messages protect these operation-specific headers from both
+[fixed upstream headers](configuration.md#fixed-upstream-headers) and
+`forward_headers`, and omit beta, initiator, Copilot identity, and interaction
+metadata. Other allowed headers keep their normal precedence. Beta-dependent
+features and access to tools, thinking, caching, and vision are unverified live.
+
+Run `aiproxy models -p '<provider-label>' --upstream` with the configured
+provider label to query `GET {base}/models` using the saved login. The listing
+shows recognized paths from each model's `supported_endpoints`:
+`/chat/completions`, `/responses`, and `/v1/messages`. `unknown` means the
+list is missing, malformed, empty, or contains no recognized paths. The
+`configured as` and `not in config` markers describe local model mappings.
+The listing is advisory: it leaves configuration and serving capabilities
+unchanged and does not establish entitlement or inference success.
+
+When troubleshooting Copilot inference:
+
+- Local `404 model_not_found`: check the public `<provider-label>/<model-name>`
+  in the proxy's model list (`GET /v1/models` with the caller's credentials).
+  An upstream model ID is not automatically available through the proxy.
+- Local `400 unsupported_operation`: the model resolved. Check its local
+  `capabilities`; advertised `/responses` and `/v1/messages` paths still require
+  explicit opt-in.
+- Upstream error after dispatch: check the configured `upstream_name` (or
+  model name when omitted) against the listed upstream ID and check whether
+  the model advertises the requested endpoint. Verify the configured credential
+  has access to that model and endpoint. With access logging enabled, the
+  `upstream request finished` entry for a direct call includes any status
+  received from Copilot.
 
 With multi-tenancy enabled, the web provider form offers Connect GitHub as a
 database alternative to the CLI sidecar above: enter the same explicitly
@@ -485,13 +531,13 @@ If `capabilities` is omitted, the proxy derives defaults from the provider type 
 | `gemini`            | `chat`, `responses`                                    | `embeddings`                                     |
 | `opencode-zen`      | `chat`, `responses`, `messages`, or more (by protocol) | None                                             |
 | `opencode-go`       | `chat`, `responses`, `messages`, or more (by protocol) | None                                             |
-| `github-copilot`    | `chat`                                                 | None                                             |
+| `github-copilot`    | `chat`                                                 | `responses`, `messages`                          |
 | `zenmux`            | `chat`, `responses`, `embeddings`                      | `images`, `audio_transcriptions`, `audio_speech` |
 | `openrouter`        | `chat`, `responses`, `embeddings`                      | `images`, `audio_transcriptions`, `audio_speech` |
 
 <!-- docs-contract:capability-matrix:end -->
 
-Set explicit capabilities when you want the public catalog to reflect a narrower contract than the provider's default behavior, or to opt into one of the additional supported capabilities for that provider type. On `opencode-zen` and `opencode-go` the omitted default for a literal model is protocol-aware (`chat` serves `chat`, `responses` serves `responses`, `messages` serves `chat`, `responses` and `messages`, `gemini` serves `chat` and `responses`), and capabilities outside the protocol-served set fail validation. Rules must declare their capabilities explicitly. `POST /v1/messages` is native Anthropic passthrough served only by `anthropic` and by `messages`-protocol Zen/Go routes; rules must explicitly include `messages` to serve it.
+Set explicit capabilities when you want the public catalog to reflect a narrower contract than the provider's default behavior, or to opt into one of the additional supported capabilities for that provider type. On `opencode-zen` and `opencode-go` the omitted default for a literal model is protocol-aware (`chat` serves `chat`, `responses` serves `responses`, `messages` serves `chat`, `responses` and `messages`, `gemini` serves `chat` and `responses`), and capabilities outside the protocol-served set fail validation. Rules must declare their capabilities explicitly. `POST /v1/messages` serves native Anthropic-shaped payloads on `anthropic`, `messages`-protocol Zen/Go routes, and Copilot models that explicitly enable `messages`. On Copilot, this capability is available only on declared models.
 
 ## `GET /v1/models` Metadata
 

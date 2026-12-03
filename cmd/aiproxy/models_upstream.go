@@ -10,6 +10,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -19,8 +20,9 @@ import (
 )
 
 type upstreamModel struct {
-	ID          string
-	DisplayName string
+	ID                  string
+	DisplayName         string
+	AdvertisedEndpoints []string
 }
 
 const (
@@ -367,8 +369,9 @@ func (d *upstreamModelDiscovery) listGitHubCopilotModels(ctx context.Context, pr
 		return nil, err
 	}
 	type model struct {
-		ID          string `json:"id"`
-		DisplayName string `json:"display_name"`
+		ID                 string          `json:"id"`
+		DisplayName        string          `json:"display_name"`
+		SupportedEndpoints json.RawMessage `json:"supported_endpoints"`
 	}
 	var parsed []model
 	if bytes.HasPrefix(bytes.TrimSpace(body), []byte("[")) {
@@ -391,9 +394,34 @@ func (d *upstreamModelDiscovery) listGitHubCopilotModels(ctx context.Context, pr
 		if m.ID == "" {
 			continue
 		}
-		out = append(out, upstreamModel{ID: m.ID, DisplayName: m.DisplayName})
+		out = append(out, upstreamModel{
+			ID:                  m.ID,
+			DisplayName:         m.DisplayName,
+			AdvertisedEndpoints: copilotAdvertisedEndpoints(m.SupportedEndpoints),
+		})
 	}
 	return out, nil
+}
+
+func copilotAdvertisedEndpoints(raw json.RawMessage) []string {
+	var paths []*string
+	if len(raw) == 0 || json.Unmarshal(raw, &paths) != nil {
+		return nil
+	}
+	var endpoints []string
+	for _, path := range paths {
+		if path == nil {
+			return nil
+		}
+		switch *path {
+		case copilotlogin.ChatCompletionsPath, copilotlogin.ResponsesPath, copilotlogin.MessagesPath:
+			if !slices.Contains(endpoints, *path) {
+				endpoints = append(endpoints, *path)
+			}
+		}
+	}
+	slices.Sort(endpoints)
+	return endpoints
 }
 
 func providerCLIUserAgent(provider config.Provider) string {

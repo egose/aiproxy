@@ -28,7 +28,13 @@ response page, %d MiB total response bodies, and %s for the whole listing.
 Earlier caller deadlines and per-request timeouts still apply. Repeated cursors,
 inconsistent continuation metadata, and exceeded limits fail without printing
 partial results. Gemini empty pages with a next-page token continue within these
-limits. Anthropic has_more requires a nonempty page and a matching last_id.`,
+limits. Anthropic has_more requires a nonempty page and a matching last_id.
+
+For GitHub Copilot, --upstream shows advisory endpoint paths advertised for each
+model. Listing leaves local configuration unchanged and does not establish access
+or inference success. Declared Copilot models default to chat; explicitly add the
+responses or messages capability to serve the corresponding native operation
+(mock-verified).`,
 			upstreamModelMaxPages, upstreamModelMaxEntries, upstreamModelMaxPageBytes>>20,
 			upstreamModelMaxTotalBytes>>20, upstreamModelListTimeout),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -96,6 +102,13 @@ func runModelsUpstream(ctx context.Context, provider config.Provider, stdout, st
 			line += " (configured as " + public + ")"
 		} else {
 			line += " (not in config)"
+		}
+		if provider.Type == config.ProviderTypeGitHubCopilot {
+			endpoints := "unknown"
+			if len(m.AdvertisedEndpoints) > 0 {
+				endpoints = strings.Join(m.AdvertisedEndpoints, ", ")
+			}
+			line += " [advertised endpoints: " + endpoints + "]"
 		}
 		fmt.Fprintln(stdout, line)
 	}

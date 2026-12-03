@@ -1291,6 +1291,8 @@ describe('copilot device authorization panel', { timeout: 20000 }, () => {
               credential: 'credential_ref',
               supports_healthcheck: false,
               supports_device_authorization: true,
+              default_capabilities: ['chat'],
+              supported_capabilities: ['chat', 'responses', 'messages'],
             },
           ],
         });
@@ -1326,6 +1328,10 @@ describe('copilot device authorization panel', { timeout: 20000 }, () => {
     expect(form.getByText(/Save is available after authorization is ready/)).toBeInTheDocument();
     change('Name (lowercase, no spaces)', 'copilot-one');
     change('Name', 'gpt-4o');
+    expect(form.getByRole('checkbox', { name: 'chat' })).not.toBeChecked();
+    expect(form.queryByLabelText(/Protocol/)).not.toBeInTheDocument();
+    fireEvent.click(form.getByRole('checkbox', { name: 'responses' }));
+    fireEvent.click(form.getByRole('checkbox', { name: 'messages' }));
     fireEvent.change(form.getByLabelText('GitHub OAuth client ID'), { target: { value: 'Iv1.test' } });
     fireEvent.click(form.getByRole('button', { name: 'Connect GitHub' }));
     expect(await form.findByText(/Waiting for GitHub approval/)).toBeInTheDocument();
@@ -1339,7 +1345,11 @@ describe('copilot device authorization panel', { timeout: 20000 }, () => {
     fireEvent.click(form.getByRole('button', { name: 'Create provider' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(writes).toHaveLength(1);
-    expect(writes[0].body).toMatchObject({ name: 'copilot-one', copilot_device_flow_id: 'flow-1' });
+    expect(writes[0].body).toMatchObject({
+      name: 'copilot-one',
+      copilot_device_flow_id: 'flow-1',
+      models: [{ name: 'gpt-4o', capabilities: ['responses', 'messages'] }],
+    });
     expect(writes[0].body).not.toHaveProperty('credential_ref');
     expect(JSON.stringify(writes[0].body)).not.toContain('ABCD-1234');
   });

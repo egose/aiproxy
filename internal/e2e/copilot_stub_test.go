@@ -194,7 +194,7 @@ func TestEndToEndCopilotDirectChatSSE(t *testing.T) {
 	}
 }
 
-func TestEndToEndCopilotRejectsUnsupportedOps(t *testing.T) {
+func TestEndToEndDefaultCopilotModelRejectsUnsupportedOps(t *testing.T) {
 	upstream := newCopilotStub(t, func(w http.ResponseWriter, r *http.Request, _ string) {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = io.WriteString(w, `{}`)
@@ -205,6 +205,7 @@ func TestEndToEndCopilotRejectsUnsupportedOps(t *testing.T) {
 	for _, tc := range []struct{ path, body string }{
 		{"/v1/embeddings", `{"model":"copilot/gpt-4o-mini","input":"hi"}`},
 		{"/v1/responses", `{"model":"copilot/gpt-4o-mini","input":"hi"}`},
+		{"/v1/messages", `{"model":"copilot/gpt-4o-mini","max_tokens":64,"messages":[{"role":"user","content":"hi"}]}`},
 		{"/v1/images/generations", `{"model":"copilot/gpt-4o-mini","prompt":"cat"}`},
 	} {
 		resp, err := server.Client().Post(server.URL+tc.path, "application/json", strings.NewReader(tc.body))

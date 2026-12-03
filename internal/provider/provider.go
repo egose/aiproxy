@@ -582,7 +582,7 @@ func prepareUpstreamHeaders(r Request, req *http.Request) ([]string, error) {
 	req.Header.Set("User-Agent", upstreamUserAgent(r))
 	var applied []string
 	for name, value := range r.UpstreamHeaders {
-		if config.IsReservedUpstreamHeader(r.ProviderType, name) || hasHeader(req.Header, name) {
+		if config.IsReservedUpstreamHeader(r.ProviderType, name) || isReservedOperationHeader(r, name) || hasHeader(req.Header, name) {
 			continue
 		}
 		req.Header.Set(name, value)
@@ -695,7 +695,7 @@ func applyForwardedHeaders(r Request, req *http.Request) {
 		return
 	}
 	for _, name := range r.ForwardHeaders {
-		if config.IsDeferredHeader(name) {
+		if config.IsDeferredHeader(name) || isReservedOperationHeader(r, name) {
 			continue
 		}
 		if req.Header.Get(name) != "" {

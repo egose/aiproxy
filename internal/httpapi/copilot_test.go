@@ -39,7 +39,7 @@ func errorTypeOf(t *testing.T, body []byte) string {
 	return resp.Error.Type
 }
 
-func TestHandlerRejectsUnsupportedOpsForCopilot(t *testing.T) {
+func TestHandlerRejectsUnsupportedOpsForDefaultCopilotModel(t *testing.T) {
 	for _, tc := range []struct {
 		path string
 		body string

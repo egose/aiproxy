@@ -43,7 +43,7 @@ func TestProviderTypePoliciesCoverCapabilityMatrix(t *testing.T) {
 		{
 			providerType:          ProviderTypeGitHubCopilot,
 			defaultCapabilities:   []Capability{CapabilityChat},
-			supportedCapabilities: []Capability{CapabilityChat},
+			supportedCapabilities: []Capability{CapabilityChat, CapabilityResponses, CapabilityMessages},
 		},
 		{
 			providerType:          ProviderTypeZenMux,

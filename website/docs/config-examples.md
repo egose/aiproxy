@@ -186,7 +186,7 @@ are illustrative, not confirmed GitHub availability. Use the
 to test locally without an OAuth application/account; the production login below
 contacts GitHub and requires your own explicit client ID.
 
-This setup exposes a chat-only Copilot model backed by a device-flow login.
+This setup exposes a default chat model backed by a device-flow login.
 Provision first (your own public OAuth client ID, no secret), then serve; the
 config validates only after the sidecar exists.
 
@@ -223,18 +223,61 @@ alias "copilot_chat" {
 }
 ```
 
-Public model names are `copilot/gpt-5.4-nano` and `alias/copilot_chat`. Only
-`POST /v1/chat/completions` (JSON and SSE) is served; every other operation is
-rejected before upstream I/O. `GET /v1/models` and `GET /v1/billing/usage`
-stay proxy-owned. Restart or `SIGHUP` after `login`; re-run `login` + reload
-on upstream `401`/`403`, revocation, or expiry. The complete example
-version of this block lives in `examples/github-copilot.hcl`.
+Public model names `copilot/gpt-5.4-nano` and `alias/copilot_chat` serve
+`POST /v1/chat/completions` (JSON and SSE). Restart or `SIGHUP` after `login`;
+re-run `login` + reload on upstream `401`/`403`, revocation, or expiry.
+
+### Opt in to native Responses
+
+To opt in to `POST /v1/responses` (JSON and SSE, mock-verified), use
+`aiproxy models -p copilot --upstream` to check for an advertised `/responses`
+path, then add this inside the provider with the appropriate upstream ID:
+
+```hcl
+model "responses-model" {
+  upstream_name = "YOUR_RESPONSES_MODEL_ID"
+  capabilities = ["responses"]
+}
+```
+
+Call `/v1/responses` with `{"model":"copilot/responses-model","input":"Hello"}`.
+If the upstream model advertises both paths, `["chat", "responses"]` enables
+both operations locally. The listing is advisory; it does not establish
+access. `GET /v1/models` reports the proxy's configured capabilities.
+
+### Opt in to native Messages
+
+If the upstream model advertises `/v1/messages`, add its ID and capability
+inside the provider:
+
+```hcl
+model "messages-model" {
+  upstream_name = "YOUR_MESSAGES_MODEL_ID"
+  capabilities = ["messages"]
+}
+```
+
+Send a native Anthropic-shaped `POST /v1/messages` request. Use text blocks for
+`system`, and set `stream` to `true` to request SSE:
+
+```json
+{
+  "model": "copilot/messages-model",
+  "max_tokens": 64,
+  "system": [{ "type": "text", "text": "Give a concise answer." }],
+  "messages": [{ "role": "user", "content": "Hello" }],
+  "stream": true
+}
+```
+
+The proxy forwards the native payload with the configured model ID; it does
+not normalize the `system` field or translate the request into chat or Responses.
+See `examples/github-copilot.hcl` for a complete config.
 
 Use this when:
 
-- you want Copilot chat completions behind the same OpenAI-compatible API
+- you want one proxy catalog to serve Copilot Chat Completions, Responses, or Anthropic-shaped Messages
 - operators can run an explicit headless-friendly login per credential name
-- all other operations must stay rejected rather than translated
 
 ## ZenMux Gateway
 

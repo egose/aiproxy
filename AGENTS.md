@@ -326,9 +326,10 @@ The optional standalone Bun capture tool is documented in
   `403`/`404`; protocol suitability never breaks a tie. Zen/Go rules require an
   explicit `protocol` (`chat`, `responses`, `messages`, or Zen-only `gemini`);
   other providers must omit it. Rule calls use the configured adapter,
-  destination and credential policy (Copilot uses its loaded `credential_ref`,
-  mock-only verification). Body adapters keep the lowercase slash-separated
-  grammar and send the suffix in `model`; Gemini and Zen `gemini` use one bare
+  destination and credential policy (Copilot rules serve chat only, using the
+  loaded `credential_ref`; mock-only verification). Body adapters keep the
+  lowercase slash-separated grammar and send the suffix in `model`;
+  Gemini and Zen `gemini` use one bare
   ID in a fixed URL path. Path rules permit base path prefixes but no query or
   fragment delimiters. Gemini rule embedding batches use `models/<id>` in every
   generated `requests[].model`; literal and alias batches do not change.
@@ -401,9 +402,12 @@ The optional standalone Bun capture tool is documented in
   upstream "spend Zen balance past Go limits" console setting never permits
   proxy-side rerouting. Model catalogs are static config; the proxy does no
   runtime catalog sync.
-- `github-copilot` (default `https://api.githubcopilot.com`) is chat-only
-  (`POST /v1/chat/completions` JSON and SSE; every other operation is rejected
-  before upstream I/O). Provision with
+- `github-copilot` (default `https://api.githubcopilot.com`) defaults to chat.
+  Declared file and managed models can opt into native `POST /v1/responses`
+  and `POST /v1/messages` with `responses` and `messages` in `capabilities`.
+  All three operations serve JSON and SSE; models declare no `protocol` and
+  regex rules remain chat-only.
+  Provision with
   `aiproxy login github-copilot --client-id <id> --credential <name>` using an
   explicitly supplied public OAuth client ID (no secret, no endpoint-override
   flags); the command writes a structured sidecar
@@ -412,12 +416,17 @@ The optional standalone Bun capture tool is documented in
   optional, defaults to the shared secrets path); the token resolves at load
   into a dedicated field (never `api_key`), activates on restart/`SIGHUP`,
   and requires re-login + reload on `401`/`403`/revocation/expiry. Derived
-  Copilot providers require their own local `credential_ref`. Upstream
-  inference is `POST {base}/chat/completions` with adapter-managed headers
-  (`Authorization`, proxy `User-Agent`, `X-GitHub-Api-Version`,
-  `Openai-Intent`, derived `x-initiator: user`, vision only on image bodies);
-  static inference can add non-reserved fixed headers. Inbound auth/cookies/
-  `x-api-key`/caller Copilot metadata are stripped.
+  Copilot providers require their own local `credential_ref`. Upstream chat
+  uses `POST {base}/chat/completions` with the existing stored bearer and
+  chat headers. Native Responses uses `POST {base}/responses` with
+  `OpenAI-Intent: conversation`. Native Messages uses `POST {base}/v1/messages`
+  (one `/v1` when the base already ends in it) with `OpenAI-Intent: messages-proxy`
+  and fixed `Anthropic-Version: 2023-06-01`; it preserves native thinking and tools
+  and observes Anthropic usage. Both use the same stored bearer,
+  `X-GitHub-Api-Version: 2026-08-01`, body-derived `Accept` and vision, and the
+  effective `User-Agent`. Both omit initiator, client identity, interaction
+  metadata and `Anthropic-Beta` even if configured in fixed or forwarded headers.
+  Other allowed headers keep their normal precedence.
   `aiproxy configure provider --credential/--credential-path` references the
   saved login without OAuth networking or token display, and upstream model
   listing (`GET {base}/models`) shares the same auth without changing the
@@ -449,9 +458,9 @@ Public endpoint/provider support matrix:
 | `GET /v1/billing/usage`         | Proxy-owned local usage accounting | Proxy-owned local usage accounting | Proxy-owned local usage accounting | Proxy-owned local usage accounting | Proxy-owned local usage accounting           | Proxy-owned local usage accounting           | Proxy-owned local usage accounting | Proxy-owned local usage accounting | Proxy-owned local usage accounting |
 | `GET /metrics`                  | Proxy-owned Prometheus metrics     | Proxy-owned Prometheus metrics     | Proxy-owned Prometheus metrics     | Proxy-owned Prometheus metrics     | Proxy-owned Prometheus metrics               | Proxy-owned Prometheus metrics               | Proxy-owned Prometheus metrics     | Proxy-owned Prometheus metrics     | Proxy-owned Prometheus metrics     |
 | `POST /v1/chat/completions`     | JSON and SSE                       | JSON and SSE                       | JSON and SSE translated            | JSON and SSE translated            | JSON and SSE native or translated subset     | JSON and SSE native or translated subset     | JSON and SSE                       | JSON and SSE                       | JSON and SSE                       |
-| `POST /v1/messages`             | No                                 | No                                 | JSON and SSE                       | No                                 | JSON and SSE native (messages protocol only) | JSON and SSE native (messages protocol only) | No                                 | No                                 | No                                 |
+| `POST /v1/messages`             | No                                 | No                                 | JSON and SSE                       | No                                 | JSON and SSE native (messages protocol only) | JSON and SSE native (messages protocol only) | JSON and SSE (explicit opt-in)     | No                                 | No                                 |
 | `POST /v1/embeddings`           | Yes                                | Yes                                | No                                 | Yes                                | No                                           | No                                           | No                                 | Yes                                | Yes                                |
-| `POST /v1/responses`            | JSON and SSE                       | JSON and SSE                       | JSON and SSE translated subset     | JSON and SSE translated subset     | JSON and SSE native or translated subset     | JSON and SSE native or translated subset     | No                                 | JSON and SSE                       | JSON and SSE                       |
+| `POST /v1/responses`            | JSON and SSE                       | JSON and SSE                       | JSON and SSE translated subset     | JSON and SSE translated subset     | JSON and SSE native or translated subset     | JSON and SSE native or translated subset     | JSON and SSE (explicit opt-in)     | JSON and SSE                       | JSON and SSE                       |
 | `POST /v1/images/generations`   | Yes                                | Yes                                | No                                 | No                                 | No                                           | No                                           | No                                 | Yes                                | Yes                                |
 | `POST /v1/audio/transcriptions` | Yes                                | Yes                                | No                                 | No                                 | No                                           | No                                           | No                                 | Yes                                | Yes                                |
 | `POST /v1/audio/speech`         | Yes                                | Yes                                | No                                 | No                                 | No                                           | No                                           | No                                 | Yes                                | Yes                                |
@@ -470,7 +479,7 @@ Provider capability defaults and additional supported capabilities:
 | `gemini`            | `chat`, `responses`                                    | `embeddings`                                     |
 | `opencode-zen`      | `chat`, `responses`, `messages`, or more (by protocol) | None                                             |
 | `opencode-go`       | `chat`, `responses`, `messages`, or more (by protocol) | None                                             |
-| `github-copilot`    | `chat`                                                 | None                                             |
+| `github-copilot`    | `chat`                                                 | `responses`, `messages`                          |
 | `zenmux`            | `chat`, `responses`, `embeddings`                      | `images`, `audio_transcriptions`, `audio_speech` |
 | `openrouter`        | `chat`, `responses`, `embeddings`                      | `images`, `audio_transcriptions`, `audio_speech` |
 

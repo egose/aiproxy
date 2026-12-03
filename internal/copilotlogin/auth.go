@@ -10,6 +10,8 @@ import (
 const (
 	DefaultBaseURL      = "https://api.githubcopilot.com"
 	ChatCompletionsPath = "/chat/completions"
+	ResponsesPath       = "/responses"
+	MessagesPath        = "/v1/messages"
 	APIVersion          = "2026-06-01"
 	OpenAIIntent        = "conversation-edits"
 	InitiatorUser       = "user"
@@ -17,6 +19,7 @@ const (
 	InitiatorHeader     = "x-initiator"
 	IntentHeader        = "Openai-Intent"
 	APIVersionHeader    = "X-GitHub-Api-Version"
+	nativeAPIVersion    = "2026-08-01"
 )
 
 func UserAgent(version string) string {
@@ -76,21 +79,25 @@ func IsStreamingBody(body []byte) bool {
 	return probe.Stream
 }
 
-func BuildHeaders(token, version string, body []byte) http.Header {
-	h := make(http.Header)
+func setInferenceHeaders(h http.Header, token string, streaming bool) {
 	h.Set("Authorization", "Bearer "+token)
 	h.Set("Content-Type", "application/json")
+	if streaming {
+		h.Set("Accept", "text/event-stream")
+	} else {
+		h.Set("Accept", "application/json")
+	}
+}
+
+func BuildHeaders(token, version string, body []byte) http.Header {
+	h := make(http.Header)
+	setInferenceHeaders(h, token, IsStreamingBody(body))
 	h.Set("User-Agent", UserAgent(version))
 	h.Set(APIVersionHeader, APIVersion)
 	h.Set(IntentHeader, OpenAIIntent)
 	h.Set(InitiatorHeader, InitiatorUser)
 	if HasImageContent(body) {
 		h.Set(VisionHeader, "true")
-	}
-	if IsStreamingBody(body) {
-		h.Set("Accept", "text/event-stream")
-	} else {
-		h.Set("Accept", "application/json")
 	}
 	return h
 }
@@ -105,6 +112,84 @@ func ApplyHeaders(req *http.Request, token, version string, body []byte) {
 	for _, key := range []string{"Cookie", "Cookie2", "X-Api-Key", "Anthropic-Beta", "X-Interaction-Id", "X-Interaction-Type"} {
 		req.Header.Del(key)
 	}
+}
+
+func ApplyResponsesHeaders(req *http.Request, token string, streaming bool, body []byte) {
+	setInferenceHeaders(req.Header, token, streaming)
+	req.Header.Set(APIVersionHeader, nativeAPIVersion)
+	req.Header.Set(IntentHeader, "conversation")
+	if responsesHasImageContent(body) {
+		req.Header.Set(VisionHeader, "true")
+	}
+}
+
+func ApplyMessagesHeaders(req *http.Request, token string, streaming bool, body []byte) {
+	setInferenceHeaders(req.Header, token, streaming)
+	req.Header.Set(APIVersionHeader, nativeAPIVersion)
+	req.Header.Set(IntentHeader, "messages-proxy")
+	req.Header.Set("Anthropic-Version", "2023-06-01")
+	if messagesHasImageContent(body) {
+		req.Header.Set(VisionHeader, "true")
+	}
+}
+
+func responsesHasImageContent(body []byte) bool {
+	var request struct {
+		Input []struct {
+			Content json.RawMessage `json:"content"`
+			Output  json.RawMessage `json:"output"`
+		} `json:"input"`
+	}
+	if json.Unmarshal(body, &request) != nil {
+		return false
+	}
+	for _, item := range request.Input {
+		if hasImagePart(item.Content, "input_image") || hasImagePart(item.Output, "input_image") {
+			return true
+		}
+	}
+	return false
+}
+
+func messagesHasImageContent(body []byte) bool {
+	var request struct {
+		Messages []struct {
+			Content json.RawMessage `json:"content"`
+		} `json:"messages"`
+	}
+	if json.Unmarshal(body, &request) != nil {
+		return false
+	}
+	for _, message := range request.Messages {
+		var blocks []struct {
+			Type    string          `json:"type"`
+			Content json.RawMessage `json:"content"`
+		}
+		if json.Unmarshal(message.Content, &blocks) != nil {
+			continue
+		}
+		for _, block := range blocks {
+			if block.Type == "image" || (block.Type == "tool_result" && hasImagePart(block.Content, "image")) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func hasImagePart(raw json.RawMessage, imageType string) bool {
+	var parts []struct {
+		Type string `json:"type"`
+	}
+	if len(raw) == 0 || json.Unmarshal(raw, &parts) != nil {
+		return false
+	}
+	for _, part := range parts {
+		if part.Type == imageType {
+			return true
+		}
+	}
+	return false
 }
 
 func BuildModelsHeaders(token, version string) http.Header {

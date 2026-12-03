@@ -25,7 +25,7 @@ func TestRunModelsUpstreamOpenAIStyleOmitsFixedHeaders(t *testing.T) {
 			}
 		}
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"data":[{"id":"gpt-4o-mini"},{"id":"gpt-4.1"}]}`))
+		_, _ = w.Write([]byte(`{"data":[{"id":"gpt-4o-mini","supported_endpoints":["/responses"]},{"id":"gpt-4.1"}]}`))
 	}))
 	defer srv.Close()
 
@@ -49,11 +49,12 @@ provider "openai-compatible" "local" {
 	if gotAuth != "Bearer sk-test" {
 		t.Fatalf("auth header = %q, want Bearer sk-test", gotAuth)
 	}
-	out := stdout.String()
-	for _, want := range []string{"gpt-4o-mini", "gpt-4.1", "configured as local/gpt-4o-mini", "not in config"} {
-		if !strings.Contains(out, want) {
-			t.Fatalf("output missing %q:\n%s", want, out)
-		}
+	const want = `Provider "local" (openai-compatible) — 2 upstream model(s):
+  gpt-4o-mini (configured as local/gpt-4o-mini)
+  gpt-4.1 (not in config)
+`
+	if got := stdout.String(); got != want {
+		t.Fatalf("upstream output got:\n%s\nwant:\n%s", got, want)
 	}
 }
 
