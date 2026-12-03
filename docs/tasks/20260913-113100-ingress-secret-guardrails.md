@@ -2,6 +2,8 @@
 
 Created: 2026-09-13 11:31:00 local time
 
+Status: completed; SECRET-01 through SECRET-04 cover the first release. See [SECRET-04](#task-secret-04-verify-end-to-end-behavior-and-publish-the-contract) for completion evidence and later changes.
+
 ## Objective And Scope
 
 Evaluate reusing Gitleaks to detect suspected secrets in client inference requests, then implement an opt-in ingress guardrail if the integration is suitable. Prefer a pinned Go module behind a small internal interface; consider selective code/rule reuse only if measured dependency, performance, or API constraints justify it.
@@ -169,7 +171,7 @@ Verification: from repository root, `go test ./internal/httpapi ./internal/paylo
 
 ### Task SECRET-04: Verify End-To-End Behavior And Publish The Contract
 
-Status: pending
+Status: completed (reviewed 2026-12-03)
 
 Kind: improvement
 
@@ -197,6 +199,25 @@ Acceptance criteria:
 
 Verification: shared checks below and acceptance-evidence review. Serialize build/integration commands that write `dist/aiproxy`.
 
+Completion evidence (reviewed 2026-12-03):
+
+- Commit `9619165` added the [binary smoke test](../../internal/integration/guardrail_binary_test.go),
+  [configuration example](../../examples/ingress-guardrails.hcl), and operator documentation, including the
+  scan budget and latency measurements in [`docs/design.md`](../design.md#ingress-secret-guardrails).
+  The annotated `v0.35.0` tag includes the feature in its release notes. `go.mod` pins Gitleaks v8.30.1 without a local replacement.
+- From the repo root on the working tree based on `32bc313`, built a scratch binary with Go 1.27.4 and `CGO_ENABLED=0`, then ran
+  `go test -tags=integration -count=1 ./internal/integration -run '^TestBinaryIngressGuardrailBlockAuditReload$'`
+  with `AIPROXY_BINARY` pointing to it. The test passed: clean forwarding, zero upstream calls on block,
+  audit after reload, and old-policy retention after an invalid reload. `make validate CONFIG=examples/ingress-guardrails.hcl`
+  with synthetic environment values and `make docs-contract` also passed.
+- [MPTX-04](20261119-105050-expand-model-passthrough-provider-support.md#task-mptx-04-verify-cross-provider-behavior-and-publish-the-configuration-contract)
+  records passing `make vet test`, `make test-race`, and `make integration` in November with the guardrail smoke test in place.
+  These are recorded results from that integration; this review reran the focused checks above.
+- The original requirements describe the first release. See the current
+  [guardrail configuration](../../website/docs/configuration.md#ingress_guardrails) and
+  [payload logging contract](../../website/docs/operations.md#payload-logging) for later Messages coverage,
+  operator exceptions and redaction, and their limits.
+
 ## Shared Verification And Definition Of Done
 
 All repository commands run from root directory with the repository-declared Go toolchain and module access/cache. Race tests require a working race-supported Go/CGO toolchain; production builds remain CGO-disabled. Use only synthetic secrets and local fake upstreams. Investigation artifacts belong under `<repo-root>/tmp/`.
@@ -205,7 +226,7 @@ After non-trivial production changes, run `make vet test`. At final integration 
 
 The implementation is done when the recorded coverage/outcome matrix is enforced, supported blocked requests cause zero upstream I/O, request logging follows the explicit protection contract, runtime reload is tested, and required checks pass with evidence appended. If SECRET-01 recommends deferral, finish the investigation with supporting measurements and mark implementation tasks deferred rather than claiming the feature exists.
 
-## Open Decisions And Deferred Coverage
+## Original Decisions And Deferred Coverage
 
 - SECRET-01 can start immediately. Production implementation depends on its integration/coverage recommendation and resolution of configuration, HTTP errors, incomplete scans, logging, rule selection, and performance budget; maintainer input owns any remaining external-policy choices.
 - Output filtering is deferred because prevention across SSE fragments requires a separately designed buffering/latency contract. Post-hoc scanning cannot prevent bytes already sent to a client.
