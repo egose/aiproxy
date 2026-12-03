@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -66,6 +67,11 @@ func TestConfigureProviderLineOrientedCreatesCopilot(t *testing.T) {
 	if !strings.Contains(stdout, `updated provider "copilot"`) {
 		t.Fatalf("stdout missing provider summary:\n%s", stdout)
 	}
+	for _, want := range []string{"1. [*] chat", "2. [ ] responses", "3. [ ] messages"} {
+		if !strings.Contains(stdout, want) {
+			t.Errorf("interactive capability selection missing %q:\n%s", want, stdout)
+		}
+	}
 }
 
 func TestConfigureProviderNonInteractiveCreatesCopilot(t *testing.T) {
@@ -87,6 +93,12 @@ func TestConfigureProviderNonInteractiveCreatesCopilot(t *testing.T) {
 		"--credential", "main",
 		"--credential-path", secretsPath,
 		"--model", "gpt-4o-mini",
+		"--model", "responses",
+		"--model", "messages",
+		"--model", "default",
+		"--model-capabilities", "gpt-4o-mini=chat,responses,messages",
+		"--model-capabilities", "responses=responses",
+		"--model-capabilities", "messages=messages",
 	)
 	if err != nil {
 		t.Fatalf("Execute(): %v\nstdout:\n%s\nstderr:\n%s", err, stdout, stderr)
@@ -115,7 +127,22 @@ func TestConfigureProviderNonInteractiveCreatesCopilot(t *testing.T) {
 	} else if !strings.Contains(err.Error(), "credential_ref") {
 		t.Fatalf("offline validation error should mention credential_ref, got: %v", err)
 	}
-	_ = stdout
+	writeCopilotSidecar(t, secretsPath, "main", "synthetic-token")
+	rt, err := config.LoadFile(configPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string][]config.Capability{
+		"gpt-4o-mini": {config.CapabilityChat, config.CapabilityResponses, config.CapabilityMessages},
+		"responses":   {config.CapabilityResponses},
+		"messages":    {config.CapabilityMessages},
+		"default":     {config.CapabilityChat},
+	} {
+		p, m, ok := rt.Catalog.Model("copilot", name)
+		if got := config.EffectiveCapabilities(p.Type, m); !ok || !slices.Equal(got, want) || m.Protocol != "" {
+			t.Errorf("model %s: found %t, capabilities %v, protocol %q; want %v with no protocol", name, ok, got, m.Protocol, want)
+		}
+	}
 }
 
 func TestConfigureProviderNonInteractiveCopilotEquivalentRef(t *testing.T) {

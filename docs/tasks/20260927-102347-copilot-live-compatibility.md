@@ -5,8 +5,8 @@ Created: 2026-09-27 10:23:47 local time
 ## Objective And Decision
 
 The user approved completing Copilot implementation verification with mocks rather
-than supplying a real OAuth client/account. The original implementation plan,
-`20260907-022659-github-copilot-device-flow.md`, now closes hermetic behavior.
+than supplying a real OAuth client/account. The
+[original implementation plan](20260907-022659-github-copilot-device-flow.md) records hermetic acceptance.
 This separate task retains the real-provider questions that simulated services
 cannot answer. Deferral is explicit, not evidence of upstream compatibility.
 
@@ -27,7 +27,9 @@ Suggested agent: maintainer-authorized live integration reviewer
 
 Owner: maintainer supplies authorization/application/account; reviewer records results.
 
-Dependencies: original plan COPILOT-05 and COPILOT-06 for a tested implementation.
+Dependencies: [COPILOT-05](20260907-022659-github-copilot-device-flow.md#copilot-05-complete-mocked-copilot-workflow-coverage-and-documentation)
+and [COPILOT-06](20260907-022659-github-copilot-device-flow.md#copilot-06-independently-verify-hermetic-closure-and-live-deferral)
+established the hermetically tested implementation.
 
 Primary ownership: this record; relevant Copilot docs and narrowly scoped adapter
 corrections only if an authorized experiment establishes a contract mismatch.

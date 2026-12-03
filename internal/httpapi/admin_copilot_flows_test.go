@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"reflect"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -358,7 +359,7 @@ func TestAdminCopilotFlowSuccessLifecycle(t *testing.T) {
 	save := f.call(t, access, http.MethodPost, "/_internal/admin/providers", map[string]interface{}{
 		"name": "flow-copilot", "type": "github-copilot",
 		"copilot_device_flow_id": flowID,
-		"models":                 []interface{}{map[string]interface{}{"name": "m", "upstream_name": "base-model", "capabilities": []interface{}{"chat"}}},
+		"models":                 []interface{}{map[string]interface{}{"name": "m", "upstream_name": "base-model", "capabilities": []interface{}{"chat", "messages"}}},
 	})
 	if save.code != http.StatusCreated {
 		t.Fatalf("provider save = %d %s", save.code, save.raw)
@@ -384,6 +385,10 @@ func TestAdminCopilotFlowSuccessLifecycle(t *testing.T) {
 		t.Fatalf("flow save must clear sidecar refs")
 	}
 	t.Cleanup(func() { _ = f.st.DeleteProvider(context.Background(), stored.ID) })
+	models, err := f.st.ListProviderModels(t.Context(), stored.ID)
+	if err != nil || len(models) != 1 || !reflect.DeepEqual(models[0].Capabilities, []string{"chat", "messages"}) || models[0].Protocol != "" {
+		t.Fatalf("stored Copilot models = %+v, err=%v", models, err)
+	}
 
 	consumed := f.call(t, access, http.MethodGet, "/_internal/admin/copilot-device-flows/"+flowID, nil)
 	if consumed.code != http.StatusOK || consumed.parsed["status"] != "consumed" {
@@ -801,6 +806,12 @@ func TestAdminCopilotProviderTypesDeviceCapability(t *testing.T) {
 	}
 	if byType["github-copilot"]["supports_device_authorization"] != true {
 		t.Fatalf("copilot must advertise device authorization: %v", byType["github-copilot"])
+	}
+	copilot := byType["github-copilot"]
+	if !reflect.DeepEqual(copilot["default_capabilities"], []any{"chat"}) ||
+		!reflect.DeepEqual(copilot["supported_capabilities"], []any{"chat", "responses", "messages"}) ||
+		copilot["model_protocol_required"] != false || !reflect.DeepEqual(copilot["protocols"], []any{}) {
+		t.Fatalf("copilot model metadata = %v", copilot)
 	}
 	if byType["openai"]["supports_device_authorization"] == true {
 		t.Fatalf("openai must not advertise device authorization")

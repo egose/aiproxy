@@ -148,6 +148,9 @@ func buildModelPassthroughs(p rawProvider) ([]ModelPassthroughRule, error) {
 			if err := validateProviderCapability(providerType, protocol, capability); err != nil {
 				return nil, fmt.Errorf("%s: %w", owner, err)
 			}
+			if providerType == ProviderTypeGitHubCopilot && capability != CapabilityChat {
+				return nil, fmt.Errorf("%s: capability %q is not supported by provider type %q for model_passthrough", owner, capability, providerType)
+			}
 			if HasCapability(capabilities, capability) {
 				return nil, fmt.Errorf("%s: duplicate capability %q", owner, capability)
 			}

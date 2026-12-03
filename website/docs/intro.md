@@ -38,7 +38,7 @@ It lets the proxy own:
 - `gemini`
 - `opencode-zen`
 - `opencode-go`
-- `github-copilot` (chat-only, device-flow login; hermetically verified; live GitHub compatibility unverified)
+- `github-copilot` (device-flow login; default chat and per-model native Responses and Messages opt-ins; mock-verified, live GitHub compatibility unverified)
 - `zenmux` (defaults to `https://zenmux.ai/api/v1`)
 - `openrouter` (defaults to `https://openrouter.ai/api/v1`)
 

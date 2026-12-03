@@ -70,12 +70,32 @@ func IsReservedUpstreamHeader(providerType ProviderType, name string) bool {
 	case ProviderTypeOpenCodeZen, ProviderTypeOpenCodeGo:
 		return lower == "x-opencode-session" || lower == "x-opencode-client"
 	case ProviderTypeGitHubCopilot:
-		switch lower {
-		case strings.ToLower(copilotlogin.APIVersionHeader), strings.ToLower(copilotlogin.IntentHeader),
-			strings.ToLower(copilotlogin.InitiatorHeader), strings.ToLower(copilotlogin.VisionHeader),
-			"cookie2", "anthropic-beta", "x-interaction-id", "x-interaction-type":
-			return true
-		}
+		return isReservedCopilotHeader(lower)
+	}
+	return false
+}
+
+func isReservedCopilotHeader(lower string) bool {
+	switch lower {
+	case strings.ToLower(copilotlogin.APIVersionHeader), strings.ToLower(copilotlogin.IntentHeader),
+		strings.ToLower(copilotlogin.InitiatorHeader), strings.ToLower(copilotlogin.VisionHeader),
+		"cookie2", "anthropic-beta", "x-interaction-id", "x-interaction-type":
+		return true
+	}
+	return false
+}
+
+func IsReservedCopilotResponsesOrMessagesHeader(name string) bool {
+	lower := strings.ToLower(name)
+	if _, denied := deniedForwardHeaders[lower]; denied || isReservedCopilotHeader(lower) {
+		return true
+	}
+	switch lower {
+	case "anthropic-version", "x-request-id", "copilot-session-token", "copilot-integration-id",
+		"editor-version", "editor-plugin-version", "editor-device-id", "vscode-sessionid", "vscode-machineid",
+		"x-experiment-context", "x-copilot-experiment", "x-copilot-api-exp-assignment-context",
+		"x-copilot-client-exp-assignment-context", "request-hmac":
+		return true
 	}
 	return false
 }

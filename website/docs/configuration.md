@@ -495,6 +495,15 @@ Copilot providers require their own local `credential_ref`. The token
 activates on restart/`SIGHUP`; re-run `login` with the same client ID/name
 and reload on `401`/`403`, revocation, or expiry.
 
+Copilot models with omitted or empty `capabilities` default to `chat`. On a
+declared model in HCL, JSON, or the managed catalog, set
+`capabilities = ["responses"]` for native Responses or `["messages"]` for
+native Messages. When a model supports several operations, list each one you
+want to expose, such as `["chat", "responses", "messages"]`.
+Copilot does not accept `protocol`; model-ID passthrough rules remain
+chat-only. See [Copilot routing](providers-and-routing.md#github-copilot) for
+the mock-verified operation and discovery behavior.
+
 ```hcl
 provider "openai" "backup" {
   enabled = false

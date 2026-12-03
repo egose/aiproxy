@@ -13,6 +13,10 @@ deployment investigations LWR-01/LWR-02 remain blocked on operator evidence;
 LWR-03/LWR-04/LWR-05 remain deferred. No live-provider/deployment, database-backed
 optional-test, or total heap/RSS validation is claimed. No commits were made.
 
+**Caller configuration update (2026-11-16):** [DTC-01 through DTC-06](20261116-090334-caller-model-level-deferred-transport.md)
+added model-level opt-ins and retained the local provider caller block as an optional default. Receiver eligibility remains
+provider-level. See the [current configuration reference](../../website/docs/configuration.md#peer-deferred-transport-v1).
+
 ## Objective
 
 Provide an opt-in, per-provider deferred-request transport between aiproxy

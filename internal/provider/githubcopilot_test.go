@@ -244,32 +244,38 @@ func TestGitHubCopilotSSEUsage(t *testing.T) {
 }
 
 func TestGitHubCopilotRejectsUnsupportedOperationsWithoutUpstreamCalls(t *testing.T) {
-	ops := []Operation{OpEmbeddings, OpResponses, OpImagesGenerations, OpAudioTranscriptions, OpAudioSpeech}
-	for _, op := range ops {
+	for _, tc := range []struct {
+		op          Operation
+		passthrough bool
+	}{
+		{OpEmbeddings, false}, {OpImagesGenerations, false}, {OpAudioTranscriptions, false},
+		{OpAudioSpeech, false}, {OpResponses, true}, {OpMessages, true},
+	} {
 		called := false
 		upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			called = true
 			w.WriteHeader(http.StatusOK)
 		}))
 		_, err := New().Do(context.Background(), Request{
-			Operation:     op,
-			ProviderType:  config.ProviderTypeGitHubCopilot,
-			BaseURL:       upstream.URL,
-			CopilotToken:  "gho_tok",
-			UpstreamModel: "m",
-			Inbound:       httptest.NewRequest(http.MethodPost, "/", http.NoBody),
-			Client:        upstream.Client(),
+			Operation:        tc.op,
+			ProviderType:     config.ProviderTypeGitHubCopilot,
+			BaseURL:          upstream.URL,
+			CopilotToken:     "gho_tok",
+			UpstreamModel:    "m",
+			ModelPassthrough: tc.passthrough,
+			Inbound:          httptest.NewRequest(http.MethodPost, "/", http.NoBody),
+			Client:           upstream.Client(),
 		})
 		upstream.Close()
 		if err == nil {
-			t.Fatalf("op %v: expected error", op)
+			t.Fatalf("op %v: expected error", tc.op)
 		}
 		var unsupported ErrUnsupportedOperation
 		if !errors.As(err, &unsupported) {
-			t.Fatalf("op %v: expected ErrUnsupportedOperation, got %T: %v", op, err, err)
+			t.Fatalf("op %v: expected ErrUnsupportedOperation, got %T: %v", tc.op, err, err)
 		}
 		if called {
-			t.Fatalf("op %v: upstream was called", op)
+			t.Fatalf("op %v: upstream was called", tc.op)
 		}
 	}
 }
@@ -281,20 +287,19 @@ func TestGitHubCopilotRejectsMissingCredentialWithoutUpstreamCalls(t *testing.T)
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer upstream.Close()
-	_, err := New().Do(context.Background(), Request{
-		Operation:     OpChatCompletions,
-		ProviderType:  config.ProviderTypeGitHubCopilot,
-		BaseURL:       upstream.URL,
-		UpstreamModel: "m",
-		Inbound:       httptest.NewRequest(http.MethodPost, "/v1/chat/completions", io.NopCloser(strings.NewReader(`{"model":"copilot/m","messages":[]}`))),
-		Client:        upstream.Client(),
-	})
-	if err == nil {
-		t.Fatal("expected missing-credential error")
-	}
-	var invalid ErrInvalidRequest
-	if !errors.As(err, &invalid) || !strings.Contains(invalid.Message, "login") {
-		t.Fatalf("expected login hint invalid request, got %v", err)
+	for _, op := range []Operation{OpChatCompletions, OpResponses, OpMessages} {
+		_, err := New().Do(t.Context(), Request{
+			Operation:     op,
+			ProviderType:  config.ProviderTypeGitHubCopilot,
+			BaseURL:       upstream.URL,
+			UpstreamModel: "m",
+			Body:          []byte(`{"model":"copilot/m"}`),
+			Client:        upstream.Client(),
+		})
+		var invalid ErrInvalidRequest
+		if !errors.As(err, &invalid) || !strings.Contains(invalid.Message, "login") {
+			t.Fatalf("%v: expected login hint invalid request, got %v", op, err)
+		}
 	}
 	if called {
 		t.Fatal("upstream was called without credential")

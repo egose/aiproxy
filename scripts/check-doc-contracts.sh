@@ -10,9 +10,9 @@ public_expected=$(cat <<'EOF'
 | `GET /v1/billing/usage` | Proxy-owned local usage accounting | Proxy-owned local usage accounting | Proxy-owned local usage accounting | Proxy-owned local usage accounting | Proxy-owned local usage accounting | Proxy-owned local usage accounting | Proxy-owned local usage accounting | Proxy-owned local usage accounting | Proxy-owned local usage accounting |
 | `GET /metrics` | Proxy-owned Prometheus metrics | Proxy-owned Prometheus metrics | Proxy-owned Prometheus metrics | Proxy-owned Prometheus metrics | Proxy-owned Prometheus metrics | Proxy-owned Prometheus metrics | Proxy-owned Prometheus metrics | Proxy-owned Prometheus metrics | Proxy-owned Prometheus metrics |
 | `POST /v1/chat/completions` | JSON and SSE | JSON and SSE | JSON and SSE translated | JSON and SSE translated | JSON and SSE native or translated subset | JSON and SSE native or translated subset | JSON and SSE | JSON and SSE | JSON and SSE |
-| `POST /v1/messages` | No | No | JSON and SSE | No | JSON and SSE native (messages protocol only) | JSON and SSE native (messages protocol only) | No | No | No |
+| `POST /v1/messages` | No | No | JSON and SSE | No | JSON and SSE native (messages protocol only) | JSON and SSE native (messages protocol only) | JSON and SSE (explicit opt-in) | No | No |
 | `POST /v1/embeddings` | Yes | Yes | No | Yes | No | No | No | Yes | Yes |
-| `POST /v1/responses` | JSON and SSE | JSON and SSE | JSON and SSE translated subset | JSON and SSE translated subset | JSON and SSE native or translated subset | JSON and SSE native or translated subset | No | JSON and SSE | JSON and SSE |
+| `POST /v1/responses` | JSON and SSE | JSON and SSE | JSON and SSE translated subset | JSON and SSE translated subset | JSON and SSE native or translated subset | JSON and SSE native or translated subset | JSON and SSE (explicit opt-in) | JSON and SSE | JSON and SSE |
 | `POST /v1/images/generations` | Yes | Yes | No | No | No | No | No | Yes | Yes |
 | `POST /v1/audio/transcriptions` | Yes | Yes | No | No | No | No | No | Yes | Yes |
 | `POST /v1/audio/speech` | Yes | Yes | No | No | No | No | No | Yes | Yes |
@@ -28,7 +28,7 @@ capability_expected=$(cat <<'EOF'
 | `gemini` | `chat`, `responses` | `embeddings` |
 | `opencode-zen` | `chat`, `responses`, `messages`, or more (by protocol) | None |
 | `opencode-go` | `chat`, `responses`, `messages`, or more (by protocol) | None |
-| `github-copilot` | `chat` | None |
+| `github-copilot` | `chat` | `responses`, `messages` |
 | `zenmux` | `chat`, `responses`, `embeddings` | `images`, `audio_transcriptions`, `audio_speech` |
 | `openrouter` | `chat`, `responses`, `embeddings` | `images`, `audio_transcriptions`, `audio_speech` |
 EOF

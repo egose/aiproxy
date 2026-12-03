@@ -1,4 +1,4 @@
-# GitHub Copilot chat-only setup backed by a device-flow login.
+# GitHub Copilot default chat setup with optional native Responses and Messages.
 # Hermetically verified; live GitHub compatibility unverified.
 # Model names are illustrative, not confirmed available on GitHub.
 # Mock-only checks (no real client/account):
@@ -32,6 +32,19 @@ provider "github-copilot" "copilot" {
   model "gpt-5.4-nano" {
     display_name = "Copilot Nano"
   }
+
+  # Check `aiproxy models -p copilot --upstream` for an advertised /responses
+  # path, then replace the placeholder and uncomment to opt in:
+  # model "responses-model" {
+  #   upstream_name = "YOUR_RESPONSES_MODEL_ID"
+  #   capabilities = ["responses"]
+  # }
+
+  # If the upstream model advertises /v1/messages, opt in with its exact ID:
+  # model "messages-model" {
+  #   upstream_name = "YOUR_MESSAGES_MODEL_ID"
+  #   capabilities = ["messages"]
+  # }
 }
 
 alias "copilot_chat" {

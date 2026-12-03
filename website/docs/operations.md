@@ -403,8 +403,15 @@ aiproxy configure provider \
   --name copilot \
   --type github-copilot \
   --credential copilot-main \
-  --model gpt-5.4-nano
+  --model gpt-5.4-nano \
+  --model messages-model=YOUR_MESSAGES_MODEL_ID \
+  --model-capabilities messages-model=messages
 ```
+
+The first model defaults to chat. Replace `YOUR_MESSAGES_MODEL_ID` with the exact
+ID of a model that advertises `/v1/messages` in `aiproxy models -p copilot --upstream`,
+or omit the last two flags for a chat-only setup. Opt into native Responses the
+same way with the `responses` capability for a model advertising `/responses`.
 
 `login` prints the verification URI and user code, then writes
 `<secrets-dir>/copilot-<name>.json` (`0600`). It never edits HCL or signals a
@@ -2034,20 +2041,23 @@ commands serially. Finish the UI build before Go checks read embedded assets:
 ```sh
 make web-build
 go test -race ./internal/copilotlogin ./cmd/aiproxy ./internal/config ./internal/app ./internal/provider -count=1
+go test ./internal/httpapi ./internal/e2e -run Copilot -count=1
 make integration
 AIPROXY_BINARY="$PWD/dist/aiproxy" go test -tags=integration ./internal/integration -run GitHubCopilot -count=1 -v
 ```
 
-No real client ID, account, browser authorization, or PostgreSQL fixture is needed
-for Copilot scenarios. Binary integration runs on Linux. The final command forces
-the Copilot binary cases to execute uncached and shows their names. Optional
-database-backed tests in broader suites may skip without their separate fixture.
+No real client ID, account, or browser authorization is needed. Binary
+integration runs on Linux. The final command forces the Copilot binary cases
+to execute uncached and shows their names. Managed Responses and Messages
+persistence and reload checks in `internal/app` require the test PostgreSQL database
+(`AIPROXY_TEST_DATABASE_URL`); they skip when it is absent.
 
-| Layer                                                                              | What the checks establish                                                                                                                                                                                                                                                                                                                                                                     |
-| ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Protocol/persistence unit tests (`internal/copilotlogin`; command `login_test.go`) | Success, pending/slowdown, denial/expiry, cancellation, malformed/oversized responses, redirect/network errors, secret redaction, file permissions, unsafe destinations and independent writers.                                                                                                                                                                                              |
-| Composed in-process (`cmd/aiproxy`, `TestCopilotMockProvisioningAndRecovery`)      | Real `runLoginCopilot` command orchestration with injected local issuer/time, persisted sidecar, scripted configure/validate and models commands, real App handler over a local HTTP server, configured/upstream model distinction, JSON/SSE, simulated 401/403 revocation, failed/cancelled re-login preservation, successful re-login, failed-reload rollback and explicit reload recovery. |
-| Real binary (`internal/integration`, `TestBinaryGitHubCopilot*`)                   | CLI flag constraints, real `serve`, `models --upstream`, static inventory, JSON/SSE, unsupported-operation rejection, 401/403 and sidecar rotation, rejected/successful SIGHUP reloads. Binary tests provision synthetic sidecars directly through `Save`; they do **not** run device authorization in the child process.                                                                     |
+| Layer                                                                                   | What the checks establish                                                                                                                                                                                                                                                                                                                                                                     |
+| --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Protocol/persistence unit tests (`internal/copilotlogin`; command `login_test.go`)      | Success, pending/slowdown, denial/expiry, cancellation, malformed/oversized responses, redirect/network errors, secret redaction, file permissions, unsafe destinations and independent writers.                                                                                                                                                                                              |
+| Native Responses and Messages (`internal/provider`, `internal/httpapi`, `internal/app`) | Mock paths and headers, native JSON/SSE and usage, cancellation, upstream errors, operation gating and alias retries, plus managed model edit and reload with the test database.                                                                                                                                                                                                              |
+| Composed in-process (`cmd/aiproxy`, `TestCopilotMockProvisioningAndRecovery`)           | Real `runLoginCopilot` command orchestration with injected local issuer/time, persisted sidecar, scripted configure/validate and models commands, real App handler over a local HTTP server, configured/upstream model distinction, JSON/SSE, simulated 401/403 revocation, failed/cancelled re-login preservation, successful re-login, failed-reload rollback and explicit reload recovery. |
+| Real binary (`internal/integration`, `TestBinaryGitHubCopilot*`)                        | CLI flag constraints, real `serve`, `models --upstream`, static inventory, default chat JSON/SSE, unsupported-operation rejection, 401/403 and sidecar rotation, rejected/successful SIGHUP reloads. Binary tests provision synthetic sidecars directly through `Save`; they do **not** run device authorization in the child process.                                                        |
 
 The composed test uses the existing in-process issuer seam, not a public mock
 flag. Its transport refuses non-loopback dials. The new binary recovery fixture

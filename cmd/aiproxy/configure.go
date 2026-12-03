@@ -378,7 +378,7 @@ func newConfigureProviderCommand() *cobra.Command {
 	cmd.Flags().StringArrayVar(&options.Models, "model", nil, "model spec: name or name=upstream")
 	cmd.Flags().StringArrayVar(&options.ModelUpstreams, "model-upstream", nil, "model upstream spec: name=upstream")
 	cmd.Flags().StringArrayVar(&options.ModelDisplayName, "model-display-name", nil, "model display name spec: name=display")
-	cmd.Flags().StringArrayVar(&options.ModelCaps, "model-capabilities", nil, "model capabilities spec: name=cap1,cap2")
+	cmd.Flags().StringArrayVar(&options.ModelCaps, "model-capabilities", nil, "model capabilities spec: name=cap1,cap2 (github-copilot defaults to chat; opt into responses or messages)")
 	cmd.Flags().StringArrayVar(&options.ModelProtocols, "model-protocol", nil, "model protocol spec: name=protocol (required for opencode-zen and opencode-go: chat, responses, messages, or gemini; gemini is zen-only)")
 	addEncryptedReasoningFlags(cmd, &options.Reasoning)
 	addModelReasoningFlags(cmd, &options.ModelReasoning)
@@ -3658,7 +3658,7 @@ func listenerTimeoutsDescription() string {
 }
 
 func providerTypeDescription() string {
-	return "Choose the upstream adapter type. 'openai-compatible' is for OpenAI-style APIs hosted elsewhere. 'zenmux' targets ZenMux (defaults to https://zenmux.ai/api/v1). 'openrouter' targets OpenRouter (defaults to https://openrouter.ai/api/v1). 'opencode-zen' and 'opencode-go' target the OpenCode Zen and Go services with per-model protocol selection. 'github-copilot' references a saved device-flow login and serves chat only."
+	return "Choose the upstream adapter type. 'openai-compatible' is for OpenAI-style APIs hosted elsewhere. 'zenmux' targets ZenMux (defaults to https://zenmux.ai/api/v1). 'openrouter' targets OpenRouter (defaults to https://openrouter.ai/api/v1). 'opencode-zen' and 'opencode-go' target the OpenCode Zen and Go services with per-model protocol selection. 'github-copilot' references a saved device-flow login, defaults to chat, and supports per-model Responses and Messages opt-ins (mock-verified)."
 }
 
 func modelProtocolDescription(providerType string) string {
@@ -4219,7 +4219,7 @@ func defaultCapabilities(providerType string) []string {
 	case "opencode-zen", "opencode-go":
 		return capabilities
 	case "github-copilot":
-		return capabilities
+		return capabilities[:1]
 	default:
 		return capabilities[:2]
 	}
@@ -4236,7 +4236,7 @@ func supportedCapabilities(providerType string) []string {
 	case "opencode-zen", "opencode-go":
 		return []string{"chat", "responses", "messages"}
 	case "github-copilot":
-		return []string{"chat"}
+		return []string{"chat", "responses", "messages"}
 	default:
 		return nil
 	}

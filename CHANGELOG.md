@@ -85,6 +85,11 @@
 
 ### Features
 
+- Add [native Responses and Messages](website/docs/providers-and-routing.md#github-copilot)
+  for declared GitHub Copilot models that explicitly enable `responses` or
+  `messages`. Chat stays the default. `aiproxy models --upstream` shows each
+  Copilot model's advertised endpoints. Verified with local JSON and SSE fixtures.
+
 - Add opt-in [model-ID passthrough](website/docs/configuration.md#model-id-passthrough):
   static providers can forward matching upstream IDs without a literal model
   entry. Literal routes take priority, static bearers need explicit rule grants,

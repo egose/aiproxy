@@ -109,7 +109,7 @@ var providerTypePolicies = map[ProviderType]providerTypePolicy{
 	},
 	ProviderTypeGitHubCopilot: {
 		defaultCapabilities:   []Capability{CapabilityChat},
-		supportedCapabilities: []Capability{CapabilityChat},
+		supportedCapabilities: []Capability{CapabilityChat, CapabilityResponses, CapabilityMessages},
 	},
 	ProviderTypeZenMux: {
 		defaultCapabilities:   []Capability{CapabilityChat, CapabilityResponses, CapabilityEmbeddings},

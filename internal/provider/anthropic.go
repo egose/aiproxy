@@ -692,8 +692,9 @@ type anthropicMessagesStreamUsageReadCloser struct {
 }
 
 func newAnthropicMessagesStreamUsageReadCloser(src io.ReadCloser, stream *StreamCompletion) io.ReadCloser {
+	var cumulative anthropicUsage
 	return &anthropicMessagesStreamUsageReadCloser{ReadCloser: src, observer: newSSEObserver(func(event sseEvent) {
-		observeAnthropicMessagesStreamEvent(stream, event)
+		observeAnthropicMessagesStreamEvent(stream, &cumulative, event)
 	})}
 }
 
@@ -708,7 +709,7 @@ func (r *anthropicMessagesStreamUsageReadCloser) Read(p []byte) (int, error) {
 	return n, err
 }
 
-func observeAnthropicMessagesStreamEvent(stream *StreamCompletion, event sseEvent) {
+func observeAnthropicMessagesStreamEvent(stream *StreamCompletion, cumulative *anthropicUsage, event sseEvent) {
 	if event.Data == "" {
 		return
 	}
@@ -725,8 +726,20 @@ func observeAnthropicMessagesStreamEvent(stream *StreamCompletion, event sseEven
 	if json.Unmarshal([]byte(event.Data), &probe) != nil {
 		return
 	}
+	updated := *cumulative
 	if probe.Message != nil {
-		stream.SetUsage(anthropicUsageToInternal(probe.Message.Usage))
+		updated.mergeCumulative(probe.Message.Usage)
 	}
-	stream.SetUsage(anthropicUsageToInternal(probe.Usage))
+	updated.mergeCumulative(probe.Usage)
+	if updated != *cumulative {
+		*cumulative = updated
+		stream.SetUsage(anthropicUsageToInternal(updated))
+	}
+}
+
+func (u *anthropicUsage) mergeCumulative(next anthropicUsage) {
+	u.InputTokens = max(u.InputTokens, next.InputTokens)
+	u.OutputTokens = max(u.OutputTokens, next.OutputTokens)
+	u.CacheCreationInputTokens = max(u.CacheCreationInputTokens, next.CacheCreationInputTokens)
+	u.CacheReadInputTokens = max(u.CacheReadInputTokens, next.CacheReadInputTokens)
 }

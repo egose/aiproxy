@@ -1,6 +1,7 @@
 package config
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -62,9 +63,61 @@ auth "main" { mode = "none" }
 	assertCapabilities(t, caps, []Capability{CapabilityChat})
 }
 
-func TestLoadGitHubCopilotRejectsNonChatCapabilities(t *testing.T) {
+func TestLoadGitHubCopilotNativeCapabilities(t *testing.T) {
 	secretsPath := writeCopilotCredential(t, "main", "gho_test-token")
-	for _, cap := range []string{"responses", "embeddings", "images", "audio_transcriptions", "audio_speech"} {
+	for filename, source := range map[string]string{
+		"test.hcl": fmt.Sprintf(`
+listener "http" "public" { address = ":8080" }
+auth "main" { mode = "none" }
+provider "github-copilot" "copilot" {
+  credential_ref {
+    path = %q
+    name = "main"
+  }
+  model "default" {}
+  model "empty" { capabilities = [] }
+  model "responses" { capabilities = ["responses"] }
+  model "messages" { capabilities = ["messages"] }
+  model "multi" { capabilities = ["chat", "responses", "messages"] }
+}`, secretsPath),
+		"test.json": fmt.Sprintf(`{
+  "listener":{"http":{"public":{"address":":8080"}}},
+  "auth":{"main":{"mode":"none"}},
+  "provider":{"github-copilot":{"copilot":{
+    "credential_ref":{"path":%q,"name":"main"},
+    "model":{
+      "default":{},"empty":{"capabilities":[]},"responses":{"capabilities":["responses"]},
+      "messages":{"capabilities":["messages"]},"multi":{"capabilities":["chat","responses","messages"]}
+    }
+  }}}
+}`, secretsPath),
+	} {
+		t.Run(filename, func(t *testing.T) {
+			rt, err := Load([]byte(source), filename)
+			if err != nil {
+				t.Fatal(err)
+			}
+			p := testProvider(t, rt, "copilot")
+			for name, want := range map[string][]Capability{
+				"default":   {CapabilityChat},
+				"empty":     {CapabilityChat},
+				"responses": {CapabilityResponses},
+				"messages":  {CapabilityMessages},
+				"multi":     {CapabilityChat, CapabilityResponses, CapabilityMessages},
+			} {
+				model, ok := p.ModelByName[name]
+				if !ok || model.Protocol != "" {
+					t.Fatalf("model %q missing or acquired a protocol: %+v", name, model)
+				}
+				assertCapabilities(t, EffectiveCapabilities(p.Type, model), want)
+			}
+		})
+	}
+}
+
+func TestLoadGitHubCopilotRejectsUnsupportedCapabilities(t *testing.T) {
+	secretsPath := writeCopilotCredential(t, "main", "gho_test-token")
+	for _, cap := range []string{"embeddings", "images", "audio_transcriptions", "audio_speech"} {
 		cfg := `
 listener "http" "public" { address = ":8080" }
 auth "main" { mode = "none" }
@@ -270,6 +323,7 @@ provider "github-copilot" "base" {
   }
   model "gpt-4o-mini" {
     upstream_name = "gpt-4o"
+    capabilities = ["chat", "responses", "messages"]
   }
 }
 provider "github-copilot" "derived" {
@@ -294,6 +348,7 @@ provider "github-copilot" "derived" {
 	if derived.Models[0].UpstreamName != "gpt-4o" {
 		t.Fatalf("derived models not inherited: %+v", derived.Models)
 	}
+	assertCapabilities(t, EffectiveCapabilities(derived.Type, derived.Models[0]), []Capability{CapabilityChat, CapabilityResponses, CapabilityMessages})
 }
 
 func TestLoadGitHubCopilotDerivedRequiresLocalCredential(t *testing.T) {

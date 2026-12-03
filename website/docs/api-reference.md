@@ -18,9 +18,9 @@ This page focuses on the proxy-facing contract and operation coverage. It does n
 | `GET /v1/billing/usage`         | Proxy-owned local usage accounting | Proxy-owned local usage accounting | Proxy-owned local usage accounting | Proxy-owned local usage accounting | Proxy-owned local usage accounting           | Proxy-owned local usage accounting           | Proxy-owned local usage accounting | Proxy-owned local usage accounting | Proxy-owned local usage accounting |
 | `GET /metrics`                  | Proxy-owned Prometheus metrics     | Proxy-owned Prometheus metrics     | Proxy-owned Prometheus metrics     | Proxy-owned Prometheus metrics     | Proxy-owned Prometheus metrics               | Proxy-owned Prometheus metrics               | Proxy-owned Prometheus metrics     | Proxy-owned Prometheus metrics     | Proxy-owned Prometheus metrics     |
 | `POST /v1/chat/completions`     | JSON and SSE                       | JSON and SSE                       | JSON and SSE translated            | JSON and SSE translated            | JSON and SSE native or translated subset     | JSON and SSE native or translated subset     | JSON and SSE                       | JSON and SSE                       | JSON and SSE                       |
-| `POST /v1/messages`             | No                                 | No                                 | JSON and SSE                       | No                                 | JSON and SSE native (messages protocol only) | JSON and SSE native (messages protocol only) | No                                 | No                                 | No                                 |
+| `POST /v1/messages`             | No                                 | No                                 | JSON and SSE                       | No                                 | JSON and SSE native (messages protocol only) | JSON and SSE native (messages protocol only) | JSON and SSE (explicit opt-in)     | No                                 | No                                 |
 | `POST /v1/embeddings`           | Yes                                | Yes                                | No                                 | Yes                                | No                                           | No                                           | No                                 | Yes                                | Yes                                |
-| `POST /v1/responses`            | JSON and SSE                       | JSON and SSE                       | JSON and SSE translated subset     | JSON and SSE translated subset     | JSON and SSE native or translated subset     | JSON and SSE native or translated subset     | No                                 | JSON and SSE                       | JSON and SSE                       |
+| `POST /v1/responses`            | JSON and SSE                       | JSON and SSE                       | JSON and SSE translated subset     | JSON and SSE translated subset     | JSON and SSE native or translated subset     | JSON and SSE native or translated subset     | JSON and SSE (explicit opt-in)     | JSON and SSE                       | JSON and SSE                       |
 | `POST /v1/images/generations`   | Yes                                | Yes                                | No                                 | No                                 | No                                           | No                                           | No                                 | Yes                                | Yes                                |
 | `POST /v1/audio/transcriptions` | Yes                                | Yes                                | No                                 | No                                 | No                                           | No                                           | No                                 | Yes                                | Yes                                |
 | `POST /v1/audio/speech`         | Yes                                | Yes                                | No                                 | No                                 | No                                           | No                                           | No                                 | Yes                                | Yes                                |
@@ -39,7 +39,7 @@ This page focuses on the proxy-facing contract and operation coverage. It does n
 | `gemini`            | `chat`, `responses`                                    | `embeddings`                                     |
 | `opencode-zen`      | `chat`, `responses`, `messages`, or more (by protocol) | None                                             |
 | `opencode-go`       | `chat`, `responses`, `messages`, or more (by protocol) | None                                             |
-| `github-copilot`    | `chat`                                                 | None                                             |
+| `github-copilot`    | `chat`                                                 | `responses`, `messages`                          |
 | `zenmux`            | `chat`, `responses`, `embeddings`                      | `images`, `audio_transcriptions`, `audio_speech` |
 | `openrouter`        | `chat`, `responses`, `embeddings`                      | `images`, `audio_transcriptions`, `audio_speech` |
 
@@ -59,7 +59,7 @@ which passes Anthropic SSE through verbatim.
 
 - `POST /v1/chat/completions` supports JSON and SSE streaming
 - `POST /v1/responses` supports JSON and SSE streaming where implemented
-- `POST /v1/messages` supports JSON and SSE (Anthropic shape, Anthropic-family targets only)
+- `POST /v1/messages` supports JSON and SSE in the native Anthropic shape for the targets in the provider matrix above
 - translated providers map their upstream streaming format back into OpenAI-compatible SSE chunks
 
 If an upstream stream fails after partial output, the proxy terminates the stream instead of fabricating a full JSON response.
@@ -1156,10 +1156,12 @@ GitHub compatibility unverified.**
   embeddings/images/audio on both OpenCode types, are rejected before upstream
   I/O. See [Providers and Routing](providers-and-routing.md) for the protocol
   contract.
-- `github-copilot` is chat-only pass-through: `POST /v1/chat/completions`
-  serves JSON and SSE, and every other operation (including `responses`,
-  `embeddings`, `images`, and audio) is rejected before upstream I/O.
-  `GET /v1/models` and `GET /v1/billing/usage` stay proxy-owned with no
-  upstream calls. **Hermetically verified; live GitHub compatibility unverified.**
-  These capability matrices describe implemented behavior, not verified GitHub
-  access. See [mock-only verification](operations.md#mock-only-copilot-verification).
+- `github-copilot` serves native chat, Responses, and Messages JSON and SSE.
+  Models with omitted or empty capabilities serve chat. `POST /v1/responses`
+  and `POST /v1/messages` require `responses` and `messages`, respectively, on
+  the declared model or all targets of an alias. Messages preserves native
+  thinking and tool blocks and forwards native SSE events and JSON errors.
+  Model-ID passthrough rules serve chat only. Unsupported inference operations
+  are rejected locally. `GET /v1/models` and `GET /v1/billing/usage` are proxy-owned.
+  **Mock-verified; live GitHub compatibility unverified.** See
+  [mock-only verification](operations.md#mock-only-copilot-verification).
