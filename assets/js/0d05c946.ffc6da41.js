@@ -54,6 +54,14 @@ const toc = [{
   "id": "github-copilot-chat",
   "level": 2
 }, {
+  "value": "Opt in to native Responses",
+  "id": "opt-in-to-native-responses",
+  "level": 3
+}, {
+  "value": "Opt in to native Messages",
+  "id": "opt-in-to-native-messages",
+  "level": 3
+}, {
   "value": "ZenMux Gateway",
   "id": "zenmux-gateway",
   "level": 2
@@ -92,6 +100,7 @@ function _createMdxContent(props) {
     code: "code",
     h1: "h1",
     h2: "h2",
+    h3: "h3",
     header: "header",
     li: "li",
     p: "p",
@@ -218,7 +227,7 @@ function _createMdxContent(props) {
         children: "mock-only verification workflow"
       }), "\nto test locally without an OAuth application/account; the production login below\ncontacts GitHub and requires your own explicit client ID."]
     }), "\n", (0,jsx_runtime.jsx)(_components.p, {
-      children: "This setup exposes a chat-only Copilot model backed by a device-flow login.\nProvision first (your own public OAuth client ID, no secret), then serve; the\nconfig validates only after the sidecar exists."
+      children: "This setup exposes a default chat model backed by a device-flow login.\nProvision first (your own public OAuth client ID, no secret), then serve; the\nconfig validates only after the sidecar exists."
     }), "\n", (0,jsx_runtime.jsx)(_components.pre, {
       children: (0,jsx_runtime.jsx)(_components.code, {
         className: "language-sh",
@@ -230,38 +239,89 @@ function _createMdxContent(props) {
         children: "listener \"http\" \"public\" {\n  address = \":8080\"\n}\n\nauth \"main\" {\n  mode = \"none\"\n}\n\nprovider \"github-copilot\" \"copilot\" {\n  credential_ref {\n    name = \"copilot-main\"\n  }\n\n  model \"gpt-5.4-nano\" {\n    display_name = \"Copilot Nano\"\n  }\n}\n\nalias \"copilot_chat\" {\n  algorithm = \"round_robin\"\n\n  target {\n    provider = \"copilot\"\n    model    = \"gpt-5.4-nano\"\n  }\n}\n"
       })
     }), "\n", (0,jsx_runtime.jsxs)(_components.p, {
-      children: ["Public model names are ", (0,jsx_runtime.jsx)(_components.code, {
+      children: ["Public model names ", (0,jsx_runtime.jsx)(_components.code, {
         children: "copilot/gpt-5.4-nano"
       }), " and ", (0,jsx_runtime.jsx)(_components.code, {
         children: "alias/copilot_chat"
-      }), ". Only\n", (0,jsx_runtime.jsx)(_components.code, {
+      }), " serve\n", (0,jsx_runtime.jsx)(_components.code, {
         children: "POST /v1/chat/completions"
-      }), " (JSON and SSE) is served; every other operation is\nrejected before upstream I/O. ", (0,jsx_runtime.jsx)(_components.code, {
-        children: "GET /v1/models"
-      }), " and ", (0,jsx_runtime.jsx)(_components.code, {
-        children: "GET /v1/billing/usage"
-      }), "\nstay proxy-owned. Restart or ", (0,jsx_runtime.jsx)(_components.code, {
+      }), " (JSON and SSE). Restart or ", (0,jsx_runtime.jsx)(_components.code, {
         children: "SIGHUP"
       }), " after ", (0,jsx_runtime.jsx)(_components.code, {
         children: "login"
-      }), "; re-run ", (0,jsx_runtime.jsx)(_components.code, {
+      }), ";\nre-run ", (0,jsx_runtime.jsx)(_components.code, {
         children: "login"
-      }), " + reload\non upstream ", (0,jsx_runtime.jsx)(_components.code, {
+      }), " + reload on upstream ", (0,jsx_runtime.jsx)(_components.code, {
         children: "401"
       }), "/", (0,jsx_runtime.jsx)(_components.code, {
         children: "403"
-      }), ", revocation, or expiry. The complete example\nversion of this block lives in ", (0,jsx_runtime.jsx)(_components.code, {
+      }), ", revocation, or expiry."]
+    }), "\n", (0,jsx_runtime.jsx)(_components.h3, {
+      id: "opt-in-to-native-responses",
+      children: "Opt in to native Responses"
+    }), "\n", (0,jsx_runtime.jsxs)(_components.p, {
+      children: ["To opt in to ", (0,jsx_runtime.jsx)(_components.code, {
+        children: "POST /v1/responses"
+      }), " (JSON and SSE, mock-verified), use\n", (0,jsx_runtime.jsx)(_components.code, {
+        children: "aiproxy models -p copilot --upstream"
+      }), " to check for an advertised ", (0,jsx_runtime.jsx)(_components.code, {
+        children: "/responses"
+      }), "\npath, then add this inside the provider with the appropriate upstream ID:"]
+    }), "\n", (0,jsx_runtime.jsx)(_components.pre, {
+      children: (0,jsx_runtime.jsx)(_components.code, {
+        className: "language-hcl",
+        children: "model \"responses-model\" {\n  upstream_name = \"YOUR_RESPONSES_MODEL_ID\"\n  capabilities = [\"responses\"]\n}\n"
+      })
+    }), "\n", (0,jsx_runtime.jsxs)(_components.p, {
+      children: ["Call ", (0,jsx_runtime.jsx)(_components.code, {
+        children: "/v1/responses"
+      }), " with ", (0,jsx_runtime.jsx)(_components.code, {
+        children: "{\"model\":\"copilot/responses-model\",\"input\":\"Hello\"}"
+      }), ".\nIf the upstream model advertises both paths, ", (0,jsx_runtime.jsx)(_components.code, {
+        children: "[\"chat\", \"responses\"]"
+      }), " enables\nboth operations locally. The listing is advisory; it does not establish\naccess. ", (0,jsx_runtime.jsx)(_components.code, {
+        children: "GET /v1/models"
+      }), " reports the proxy's configured capabilities."]
+    }), "\n", (0,jsx_runtime.jsx)(_components.h3, {
+      id: "opt-in-to-native-messages",
+      children: "Opt in to native Messages"
+    }), "\n", (0,jsx_runtime.jsxs)(_components.p, {
+      children: ["If the upstream model advertises ", (0,jsx_runtime.jsx)(_components.code, {
+        children: "/v1/messages"
+      }), ", add its ID and capability\ninside the provider:"]
+    }), "\n", (0,jsx_runtime.jsx)(_components.pre, {
+      children: (0,jsx_runtime.jsx)(_components.code, {
+        className: "language-hcl",
+        children: "model \"messages-model\" {\n  upstream_name = \"YOUR_MESSAGES_MODEL_ID\"\n  capabilities = [\"messages\"]\n}\n"
+      })
+    }), "\n", (0,jsx_runtime.jsxs)(_components.p, {
+      children: ["Send a native Anthropic-shaped ", (0,jsx_runtime.jsx)(_components.code, {
+        children: "POST /v1/messages"
+      }), " request. Use text blocks for\n", (0,jsx_runtime.jsx)(_components.code, {
+        children: "system"
+      }), ", and set ", (0,jsx_runtime.jsx)(_components.code, {
+        children: "stream"
+      }), " to ", (0,jsx_runtime.jsx)(_components.code, {
+        children: "true"
+      }), " to request SSE:"]
+    }), "\n", (0,jsx_runtime.jsx)(_components.pre, {
+      children: (0,jsx_runtime.jsx)(_components.code, {
+        className: "language-json",
+        children: "{\n  \"model\": \"copilot/messages-model\",\n  \"max_tokens\": 64,\n  \"system\": [{ \"type\": \"text\", \"text\": \"Give a concise answer.\" }],\n  \"messages\": [{ \"role\": \"user\", \"content\": \"Hello\" }],\n  \"stream\": true\n}\n"
+      })
+    }), "\n", (0,jsx_runtime.jsxs)(_components.p, {
+      children: ["The proxy forwards the native payload with the configured model ID; it does\nnot normalize the ", (0,jsx_runtime.jsx)(_components.code, {
+        children: "system"
+      }), " field or translate the request into chat or Responses.\nSee ", (0,jsx_runtime.jsx)(_components.code, {
         children: "examples/github-copilot.hcl"
-      }), "."]
+      }), " for a complete config."]
     }), "\n", (0,jsx_runtime.jsx)(_components.p, {
       children: "Use this when:"
     }), "\n", (0,jsx_runtime.jsxs)(_components.ul, {
       children: ["\n", (0,jsx_runtime.jsx)(_components.li, {
-        children: "you want Copilot chat completions behind the same OpenAI-compatible API"
+        children: "you want one proxy catalog to serve Copilot Chat Completions, Responses, or Anthropic-shaped Messages"
       }), "\n", (0,jsx_runtime.jsx)(_components.li, {
         children: "operators can run an explicit headless-friendly login per credential name"
-      }), "\n", (0,jsx_runtime.jsx)(_components.li, {
-        children: "all other operations must stay rejected rather than translated"
       }), "\n"]
     }), "\n", (0,jsx_runtime.jsx)(_components.h2, {
       id: "zenmux-gateway",

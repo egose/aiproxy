@@ -6,7 +6,7 @@
 <title data-rh="true">Providers and Routing | aiproxy</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://aiproxy.pages.dev/img/social-card.svg"><meta data-rh="true" name="twitter:image" content="https://aiproxy.pages.dev/img/social-card.svg"><meta data-rh="true" property="og:url" content="https://aiproxy.pages.dev/docs/providers-and-routing/"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Providers and Routing | aiproxy"><meta data-rh="true" name="description" content="aiproxy separates the client-facing model name from the concrete upstream target."><meta data-rh="true" property="og:description" content="aiproxy separates the client-facing model name from the concrete upstream target."><link data-rh="true" rel="icon" href="/img/logo.svg"><link data-rh="true" rel="canonical" href="https://aiproxy.pages.dev/docs/providers-and-routing/"><link data-rh="true" rel="alternate" href="https://aiproxy.pages.dev/docs/providers-and-routing/" hreflang="en"><link data-rh="true" rel="alternate" href="https://aiproxy.pages.dev/docs/providers-and-routing/" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Providers and Routing","item":"https://aiproxy.pages.dev/docs/providers-and-routing"}]}</script><link rel="icon" type="image/svg+xml" href="/img/logo.svg">
 <meta name="robots" content="index, follow">
 <link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/assets/css/styles.e50caa8a.css">
-<script src="/assets/js/runtime~main.d8310c70.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.313c9080.js" defer="defer"></script>
 <script src="/assets/js/main.f0042d1c.js" defer="defer"></script>
 </head>
 <body>
@@ -202,7 +202,7 @@ requests admitted before advice arrives cannot be retroactively prevented.</li>
 <code>retry_status_codes</code> on its own.</li>
 </ul>
 <h2 class="anchor anchorTargetStickyNavbar_T7vg" id="provider-types">Provider Types<a href="#provider-types" class="hash-link" aria-label="Direct link to Provider Types" title="Direct link to Provider Types" translate="no">​</a></h2>
-<table><thead><tr><th>Provider type</th><th>Behavior</th><th>Notes</th></tr></thead><tbody><tr><td><code>openai</code></td><td>Pass-through OpenAI adapter</td><td>Sends OpenAI-style requests upstream</td></tr><tr><td><code>openai-compatible</code></td><td>Pass-through compatible adapter</td><td>Requires <code>base_url</code></td></tr><tr><td><code>anthropic</code></td><td>Translated + native messages</td><td>Supports chat, responses and native messages</td></tr><tr><td><code>gemini</code></td><td>Translated provider-native adapter</td><td>Supports chat, responses, and embeddings</td></tr><tr><td><code>opencode-zen</code></td><td>Native or translated, per protocol</td><td>Requires per-model <code>protocol</code>; Zen service</td></tr><tr><td><code>opencode-go</code></td><td>Native or translated, per protocol</td><td>Requires per-model <code>protocol</code>; Go service</td></tr><tr><td><code>github-copilot</code></td><td>Pass-through chat-only adapter</td><td>Device-flow login; <code>credential_ref</code>; chat JSON/SSE only</td></tr><tr><td><code>zenmux</code></td><td>Pass-through OpenAI adapter</td><td>Defaults to <code>https://zenmux.ai/api/v1</code></td></tr><tr><td><code>openrouter</code></td><td>Pass-through OpenAI adapter</td><td>Defaults to <code>https://openrouter.ai/api/v1</code></td></tr></tbody></table>
+<table><thead><tr><th>Provider type</th><th>Behavior</th><th>Notes</th></tr></thead><tbody><tr><td><code>openai</code></td><td>Pass-through OpenAI adapter</td><td>Sends OpenAI-style requests upstream</td></tr><tr><td><code>openai-compatible</code></td><td>Pass-through compatible adapter</td><td>Requires <code>base_url</code></td></tr><tr><td><code>anthropic</code></td><td>Translated + native messages</td><td>Supports chat, responses and native messages</td></tr><tr><td><code>gemini</code></td><td>Translated provider-native adapter</td><td>Supports chat, responses, and embeddings</td></tr><tr><td><code>opencode-zen</code></td><td>Native or translated, per protocol</td><td>Requires per-model <code>protocol</code>; Zen service</td></tr><tr><td><code>opencode-go</code></td><td>Native or translated, per protocol</td><td>Requires per-model <code>protocol</code>; Go service</td></tr><tr><td><code>github-copilot</code></td><td>Native pass-through</td><td>Device-flow login; chat by default, per-model Responses and Messages opt-ins (mock-verified)</td></tr><tr><td><code>zenmux</code></td><td>Pass-through OpenAI adapter</td><td>Defaults to <code>https://zenmux.ai/api/v1</code></td></tr><tr><td><code>openrouter</code></td><td>Pass-through OpenAI adapter</td><td>Defaults to <code>https://openrouter.ai/api/v1</code></td></tr></tbody></table>
 <p>For <code>openai</code>, <code>openai-compatible</code>, <code>zenmux</code>, and <code>openrouter</code>, the proxy stays close to pass-through behavior. For translated providers, the proxy maps between the public OpenAI-style contract and the provider-native request and response shape.</p>
 <p>Apart from explicitly configured ingress guardrails and reasoning stripping,
 pass-through providers preserve request JSON values and unknown extension fields,
@@ -280,11 +280,17 @@ verify implementation behavior, not application entitlement, direct-Bearer acces
 required GitHub headers, model availability, or exchange/refresh needs. See
 <a class="" href="/docs/operations/#mock-only-copilot-verification">mock-only verification</a>. Example
 model names are illustrative; live verification remains separately deferred.</p>
-<p><code>github-copilot</code> is a chat-only provider backed by a device-flow login. It
-serves <code>POST /v1/chat/completions</code> (JSON and SSE); <code>responses</code>, <code>embeddings</code>,
-<code>images</code>, and audio are rejected before upstream I/O. The default origin is
-<code>https://api.githubcopilot.com</code>; <code>base_url</code> is an optional transport override
-only and never changes auth or header behavior.</p>
+<p><code>github-copilot</code> uses a saved device-flow login for native JSON and SSE:</p>
+<table><thead><tr><th>Public POST</th><th>Upstream POST</th><th>Model capability</th></tr></thead><tbody><tr><td><code>/v1/chat/completions</code></td><td><code>{base}/chat/completions</code></td><td><code>chat</code> (default)</td></tr><tr><td><code>/v1/responses</code></td><td><code>{base}/responses</code></td><td><code>responses</code> (explicit opt-in)</td></tr><tr><td><code>/v1/messages</code></td><td><code>{base}/v1/messages</code></td><td><code>messages</code> (explicit opt-in)</td></tr></tbody></table>
+<p>Omitting <code>capabilities</code> or setting <code>[]</code> enables chat. Use <code>[&quot;responses&quot;]</code> for
+a Responses-only model, <code>[&quot;messages&quot;]</code> for a Messages-only model, or list
+multiple capabilities when the upstream model offers multiple endpoints. This
+works for declared HCL/JSON models and managed models in the web provider form
+or admin API. An alias serves the operations common to all its targets. Copilot
+models do not use <code>protocol</code>, and model-ID passthrough rules remain chat-only.
+The default base is <code>https://api.githubcopilot.com</code>; a <code>base_url</code> override
+retains its path prefix and uses the same credential and header policy. A
+base ending in <code>/v1</code> or <code>/v1/</code> uses that segment once for Messages.</p>
 <p>Provisioning uses your own public OAuth client ID (no secret):</p>
 <div class="language-sh mb-6 overflow-hidden rounded-[1.5rem] border border-slate-200 bg-slate-950 text-slate-100 shadow-panel dark:border-slate-800 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="relative rounded-[inherit]"><pre tabindex="0" class="prism-code language-sh codeBlock_qGQc thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_p187"><div class="token-line" style="color:#393A34"><span class="token plain">aiproxy login github-copilot --client-id YOUR_GITHUB_OAUTH_CLIENT_ID --credential copilot-main</span><br></div></code></pre></div></div>
 <p>The command prints the verification URI and user code, waits for
@@ -298,15 +304,48 @@ application&#x27;s client ID.</p>
 providers require their own local <code>credential_ref</code>. The token activates on
 restart/<code>SIGHUP</code>; sidecar-only changes are inert until reload, failed reloads
 keep the old runtime, and upstream <code>401</code>/<code>403</code> means re-run <code>login</code> with the
-same client ID/name and reload. The adapter sets its built-in headers
-(<code>Authorization</code> from the stored login, proxy <code>User-Agent</code>,
-<code>X-GitHub-Api-Version</code>, <code>Openai-Intent</code>, derived <code>x-initiator: user</code>, vision
-only on image bodies). Static inference may also add non-reserved
-<a class="" href="/docs/configuration/#fixed-upstream-headers">fixed upstream headers</a>.
-Inbound auth/cookies/<code>x-api-key</code>/caller Copilot metadata are stripped.
-<code>GET {base}/models</code> listing shares the same auth
-without changing the static proxy inventory. See <code>examples/github-copilot.hcl</code>
-for a complete config.</p>
+same client ID/name and reload. All three operations use the stored bearer and
+the configured <code>user_agent</code> or <code>forward_user_agent</code> policy. Chat uses
+<code>X-GitHub-Api-Version: 2026-06-01</code>, <code>OpenAI-Intent: conversation-edits</code>, and
+<code>X-Initiator: user</code>. Responses and Messages use <code>X-GitHub-Api-Version: 2026-08-01</code>
+and select <code>Accept</code> from <code>stream</code>:</p>
+<ul>
+<li class="">Responses uses <code>OpenAI-Intent: conversation</code> and sets <code>Copilot-Vision-Request: true</code>
+for <code>input_image</code> parts in <code>input[].content</code> or in tool-result output. It omits
+Anthropic version and beta headers. See the <a class="" href="/docs/config-examples/#opt-in-to-native-responses">Responses example</a>.</li>
+<li class="">Messages uses <code>OpenAI-Intent: messages-proxy</code> and fixed <code>Anthropic-Version: 2023-06-01</code>.
+It sets <code>Copilot-Vision-Request: true</code> for <code>image</code> blocks in <code>messages[].content</code>
+or in a <code>tool_result</code> block&#x27;s <code>content</code>. It forwards native thinking and tool
+blocks without encrypted-reasoning stripping. See the <a class="" href="/docs/config-examples/#opt-in-to-native-messages">Messages example</a>.</li>
+</ul>
+<p>Responses and Messages protect these operation-specific headers from both
+<a class="" href="/docs/configuration/#fixed-upstream-headers">fixed upstream headers</a> and
+<code>forward_headers</code>, and omit beta, initiator, Copilot identity, and interaction
+metadata. Other allowed headers keep their normal precedence. Beta-dependent
+features and access to tools, thinking, caching, and vision are unverified live.</p>
+<p>Run <code>aiproxy models -p &#x27;&lt;provider-label&gt;&#x27; --upstream</code> with the configured
+provider label to query <code>GET {base}/models</code> using the saved login. The listing
+shows recognized paths from each model&#x27;s <code>supported_endpoints</code>:
+<code>/chat/completions</code>, <code>/responses</code>, and <code>/v1/messages</code>. <code>unknown</code> means the
+list is missing, malformed, empty, or contains no recognized paths. The
+<code>configured as</code> and <code>not in config</code> markers describe local model mappings.
+The listing is advisory: it leaves configuration and serving capabilities
+unchanged and does not establish entitlement or inference success.</p>
+<p>When troubleshooting Copilot inference:</p>
+<ul>
+<li class="">Local <code>404 model_not_found</code>: check the public <code>&lt;provider-label&gt;/&lt;model-name&gt;</code>
+in the proxy&#x27;s model list (<code>GET /v1/models</code> with the caller&#x27;s credentials).
+An upstream model ID is not automatically available through the proxy.</li>
+<li class="">Local <code>400 unsupported_operation</code>: the model resolved. Check its local
+<code>capabilities</code>; advertised <code>/responses</code> and <code>/v1/messages</code> paths still require
+explicit opt-in.</li>
+<li class="">Upstream error after dispatch: check the configured <code>upstream_name</code> (or
+model name when omitted) against the listed upstream ID and check whether
+the model advertises the requested endpoint. Verify the configured credential
+has access to that model and endpoint. With access logging enabled, the
+<code>upstream request finished</code> entry for a direct call includes any status
+received from Copilot.</li>
+</ul>
 <p>With multi-tenancy enabled, the web provider form offers Connect GitHub as a
 database alternative to the CLI sidecar above: enter the same explicitly
 supplied public OAuth client ID, approve at the shown URL with the shown code,
@@ -340,8 +379,8 @@ additionally sends OpenRouter attribution headers (<code>HTTP-Referer: https://o
 <li class=""><code>audio_speech</code></li>
 </ul>
 <p>If <code>capabilities</code> is omitted, the proxy derives defaults from the provider type and then enforces operation support at request time.</p>
-<table><thead><tr><th>Provider type</th><th>Default capabilities when omitted</th><th>Additional supported capabilities</th></tr></thead><tbody><tr><td><code>openai</code></td><td><code>chat</code>, <code>responses</code>, <code>embeddings</code></td><td><code>images</code>, <code>audio_transcriptions</code>, <code>audio_speech</code></td></tr><tr><td><code>openai-compatible</code></td><td><code>chat</code>, <code>responses</code>, <code>embeddings</code></td><td><code>images</code>, <code>audio_transcriptions</code>, <code>audio_speech</code></td></tr><tr><td><code>anthropic</code></td><td><code>chat</code>, <code>responses</code>, <code>messages</code></td><td>None</td></tr><tr><td><code>gemini</code></td><td><code>chat</code>, <code>responses</code></td><td><code>embeddings</code></td></tr><tr><td><code>opencode-zen</code></td><td><code>chat</code>, <code>responses</code>, <code>messages</code>, or more (by protocol)</td><td>None</td></tr><tr><td><code>opencode-go</code></td><td><code>chat</code>, <code>responses</code>, <code>messages</code>, or more (by protocol)</td><td>None</td></tr><tr><td><code>github-copilot</code></td><td><code>chat</code></td><td>None</td></tr><tr><td><code>zenmux</code></td><td><code>chat</code>, <code>responses</code>, <code>embeddings</code></td><td><code>images</code>, <code>audio_transcriptions</code>, <code>audio_speech</code></td></tr><tr><td><code>openrouter</code></td><td><code>chat</code>, <code>responses</code>, <code>embeddings</code></td><td><code>images</code>, <code>audio_transcriptions</code>, <code>audio_speech</code></td></tr></tbody></table>
-<p>Set explicit capabilities when you want the public catalog to reflect a narrower contract than the provider&#x27;s default behavior, or to opt into one of the additional supported capabilities for that provider type. On <code>opencode-zen</code> and <code>opencode-go</code> the omitted default for a literal model is protocol-aware (<code>chat</code> serves <code>chat</code>, <code>responses</code> serves <code>responses</code>, <code>messages</code> serves <code>chat</code>, <code>responses</code> and <code>messages</code>, <code>gemini</code> serves <code>chat</code> and <code>responses</code>), and capabilities outside the protocol-served set fail validation. Rules must declare their capabilities explicitly. <code>POST /v1/messages</code> is native Anthropic passthrough served only by <code>anthropic</code> and by <code>messages</code>-protocol Zen/Go routes; rules must explicitly include <code>messages</code> to serve it.</p>
+<table><thead><tr><th>Provider type</th><th>Default capabilities when omitted</th><th>Additional supported capabilities</th></tr></thead><tbody><tr><td><code>openai</code></td><td><code>chat</code>, <code>responses</code>, <code>embeddings</code></td><td><code>images</code>, <code>audio_transcriptions</code>, <code>audio_speech</code></td></tr><tr><td><code>openai-compatible</code></td><td><code>chat</code>, <code>responses</code>, <code>embeddings</code></td><td><code>images</code>, <code>audio_transcriptions</code>, <code>audio_speech</code></td></tr><tr><td><code>anthropic</code></td><td><code>chat</code>, <code>responses</code>, <code>messages</code></td><td>None</td></tr><tr><td><code>gemini</code></td><td><code>chat</code>, <code>responses</code></td><td><code>embeddings</code></td></tr><tr><td><code>opencode-zen</code></td><td><code>chat</code>, <code>responses</code>, <code>messages</code>, or more (by protocol)</td><td>None</td></tr><tr><td><code>opencode-go</code></td><td><code>chat</code>, <code>responses</code>, <code>messages</code>, or more (by protocol)</td><td>None</td></tr><tr><td><code>github-copilot</code></td><td><code>chat</code></td><td><code>responses</code>, <code>messages</code></td></tr><tr><td><code>zenmux</code></td><td><code>chat</code>, <code>responses</code>, <code>embeddings</code></td><td><code>images</code>, <code>audio_transcriptions</code>, <code>audio_speech</code></td></tr><tr><td><code>openrouter</code></td><td><code>chat</code>, <code>responses</code>, <code>embeddings</code></td><td><code>images</code>, <code>audio_transcriptions</code>, <code>audio_speech</code></td></tr></tbody></table>
+<p>Set explicit capabilities when you want the public catalog to reflect a narrower contract than the provider&#x27;s default behavior, or to opt into one of the additional supported capabilities for that provider type. On <code>opencode-zen</code> and <code>opencode-go</code> the omitted default for a literal model is protocol-aware (<code>chat</code> serves <code>chat</code>, <code>responses</code> serves <code>responses</code>, <code>messages</code> serves <code>chat</code>, <code>responses</code> and <code>messages</code>, <code>gemini</code> serves <code>chat</code> and <code>responses</code>), and capabilities outside the protocol-served set fail validation. Rules must declare their capabilities explicitly. <code>POST /v1/messages</code> serves native Anthropic-shaped payloads on <code>anthropic</code>, <code>messages</code>-protocol Zen/Go routes, and Copilot models that explicitly enable <code>messages</code>. On Copilot, this capability is available only on declared models.</p>
 <h2 class="anchor anchorTargetStickyNavbar_T7vg" id="get-v1models-metadata"><code>GET /v1/models</code> Metadata<a href="#get-v1models-metadata" class="hash-link" aria-label="Direct link to get-v1models-metadata" title="Direct link to get-v1models-metadata" translate="no">​</a></h2>
 <p>The model catalog includes only literal direct models and aliases available to
 the caller. Rule labels and matched IDs that lack a literal definition do not

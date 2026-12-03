@@ -697,8 +697,20 @@ function _createMdxContent(props) {
     }), "\n", (0,jsx_runtime.jsx)(_components.pre, {
       children: (0,jsx_runtime.jsx)(_components.code, {
         className: "language-sh",
-        children: "aiproxy login github-copilot --client-id YOUR_GITHUB_OAUTH_CLIENT_ID --credential copilot-main\n\naiproxy configure provider \\\n  --config /etc/aiproxy/config.hcl \\\n  --non-interactive \\\n  --name copilot \\\n  --type github-copilot \\\n  --credential copilot-main \\\n  --model gpt-5.4-nano\n"
+        children: "aiproxy login github-copilot --client-id YOUR_GITHUB_OAUTH_CLIENT_ID --credential copilot-main\n\naiproxy configure provider \\\n  --config /etc/aiproxy/config.hcl \\\n  --non-interactive \\\n  --name copilot \\\n  --type github-copilot \\\n  --credential copilot-main \\\n  --model gpt-5.4-nano \\\n  --model messages-model=YOUR_MESSAGES_MODEL_ID \\\n  --model-capabilities messages-model=messages\n"
       })
+    }), "\n", (0,jsx_runtime.jsxs)(_components.p, {
+      children: ["The first model defaults to chat. Replace ", (0,jsx_runtime.jsx)(_components.code, {
+        children: "YOUR_MESSAGES_MODEL_ID"
+      }), " with the exact\nID of a model that advertises ", (0,jsx_runtime.jsx)(_components.code, {
+        children: "/v1/messages"
+      }), " in ", (0,jsx_runtime.jsx)(_components.code, {
+        children: "aiproxy models -p copilot --upstream"
+      }), ",\nor omit the last two flags for a chat-only setup. Opt into native Responses the\nsame way with the ", (0,jsx_runtime.jsx)(_components.code, {
+        children: "responses"
+      }), " capability for a model advertising ", (0,jsx_runtime.jsx)(_components.code, {
+        children: "/responses"
+      }), "."]
     }), "\n", (0,jsx_runtime.jsxs)(_components.p, {
       children: [(0,jsx_runtime.jsx)(_components.code, {
         children: "login"
@@ -2857,10 +2869,14 @@ function _createMdxContent(props) {
     }), "\n", (0,jsx_runtime.jsx)(_components.pre, {
       children: (0,jsx_runtime.jsx)(_components.code, {
         className: "language-sh",
-        children: "make web-build\ngo test -race ./internal/copilotlogin ./cmd/aiproxy ./internal/config ./internal/app ./internal/provider -count=1\nmake integration\nAIPROXY_BINARY=\"$PWD/dist/aiproxy\" go test -tags=integration ./internal/integration -run GitHubCopilot -count=1 -v\n"
+        children: "make web-build\ngo test -race ./internal/copilotlogin ./cmd/aiproxy ./internal/config ./internal/app ./internal/provider -count=1\ngo test ./internal/httpapi ./internal/e2e -run Copilot -count=1\nmake integration\nAIPROXY_BINARY=\"$PWD/dist/aiproxy\" go test -tags=integration ./internal/integration -run GitHubCopilot -count=1 -v\n"
       })
-    }), "\n", (0,jsx_runtime.jsx)(_components.p, {
-      children: "No real client ID, account, browser authorization, or PostgreSQL fixture is needed\nfor Copilot scenarios. Binary integration runs on Linux. The final command forces\nthe Copilot binary cases to execute uncached and shows their names. Optional\ndatabase-backed tests in broader suites may skip without their separate fixture."
+    }), "\n", (0,jsx_runtime.jsxs)(_components.p, {
+      children: ["No real client ID, account, or browser authorization is needed. Binary\nintegration runs on Linux. The final command forces the Copilot binary cases\nto execute uncached and shows their names. Managed Responses and Messages\npersistence and reload checks in ", (0,jsx_runtime.jsx)(_components.code, {
+        children: "internal/app"
+      }), " require the test PostgreSQL database\n(", (0,jsx_runtime.jsx)(_components.code, {
+        children: "AIPROXY_TEST_DATABASE_URL"
+      }), "); they skip when it is absent."]
     }), "\n", (0,jsx_runtime.jsxs)(_components.table, {
       children: [(0,jsx_runtime.jsx)(_components.thead, {
         children: (0,jsx_runtime.jsxs)(_components.tr, {
@@ -2880,6 +2896,18 @@ function _createMdxContent(props) {
             }), ")"]
           }), (0,jsx_runtime.jsx)(_components.td, {
             children: "Success, pending/slowdown, denial/expiry, cancellation, malformed/oversized responses, redirect/network errors, secret redaction, file permissions, unsafe destinations and independent writers."
+          })]
+        }), (0,jsx_runtime.jsxs)(_components.tr, {
+          children: [(0,jsx_runtime.jsxs)(_components.td, {
+            children: ["Native Responses and Messages (", (0,jsx_runtime.jsx)(_components.code, {
+              children: "internal/provider"
+            }), ", ", (0,jsx_runtime.jsx)(_components.code, {
+              children: "internal/httpapi"
+            }), ", ", (0,jsx_runtime.jsx)(_components.code, {
+              children: "internal/app"
+            }), ")"]
+          }), (0,jsx_runtime.jsx)(_components.td, {
+            children: "Mock paths and headers, native JSON/SSE and usage, cancellation, upstream errors, operation gating and alias retries, plus managed model edit and reload with the test database."
           })]
         }), (0,jsx_runtime.jsxs)(_components.tr, {
           children: [(0,jsx_runtime.jsxs)(_components.td, {
@@ -2905,7 +2933,7 @@ function _createMdxContent(props) {
               children: "serve"
             }), ", ", (0,jsx_runtime.jsx)(_components.code, {
               children: "models --upstream"
-            }), ", static inventory, JSON/SSE, unsupported-operation rejection, 401/403 and sidecar rotation, rejected/successful SIGHUP reloads. Binary tests provision synthetic sidecars directly through ", (0,jsx_runtime.jsx)(_components.code, {
+            }), ", static inventory, default chat JSON/SSE, unsupported-operation rejection, 401/403 and sidecar rotation, rejected/successful SIGHUP reloads. Binary tests provision synthetic sidecars directly through ", (0,jsx_runtime.jsx)(_components.code, {
               children: "Save"
             }), "; they do ", (0,jsx_runtime.jsx)(_components.strong, {
               children: "not"

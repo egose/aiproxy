@@ -970,6 +970,23 @@ function _createMdxContent(props) {
       }), "/", (0,jsx_runtime.jsx)(_components.code, {
         children: "403"
       }), ", revocation, or expiry."]
+    }), "\n", (0,jsx_runtime.jsxs)(_components.p, {
+      children: ["Copilot models with omitted or empty ", (0,jsx_runtime.jsx)(_components.code, {
+        children: "capabilities"
+      }), " default to ", (0,jsx_runtime.jsx)(_components.code, {
+        children: "chat"
+      }), ". On a\ndeclared model in HCL, JSON, or the managed catalog, set\n", (0,jsx_runtime.jsx)(_components.code, {
+        children: "capabilities = [\"responses\"]"
+      }), " for native Responses or ", (0,jsx_runtime.jsx)(_components.code, {
+        children: "[\"messages\"]"
+      }), " for\nnative Messages. When a model supports several operations, list each one you\nwant to expose, such as ", (0,jsx_runtime.jsx)(_components.code, {
+        children: "[\"chat\", \"responses\", \"messages\"]"
+      }), ".\nCopilot does not accept ", (0,jsx_runtime.jsx)(_components.code, {
+        children: "protocol"
+      }), "; model-ID passthrough rules remain\nchat-only. See ", (0,jsx_runtime.jsx)(_components.a, {
+        href: "/docs/providers-and-routing#github-copilot",
+        children: "Copilot routing"
+      }), " for\nthe mock-verified operation and discovery behavior."]
     }), "\n", (0,jsx_runtime.jsx)(_components.pre, {
       children: (0,jsx_runtime.jsx)(_components.code, {
         className: "language-hcl",

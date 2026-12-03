@@ -6,7 +6,7 @@
 <title data-rh="true">Configuration | aiproxy</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:image" content="https://aiproxy.pages.dev/img/social-card.svg"><meta data-rh="true" name="twitter:image" content="https://aiproxy.pages.dev/img/social-card.svg"><meta data-rh="true" property="og:url" content="https://aiproxy.pages.dev/docs/configuration/"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Configuration | aiproxy"><meta data-rh="true" name="description" content="aiproxy uses labeled HCL blocks. The core building blocks are:"><meta data-rh="true" property="og:description" content="aiproxy uses labeled HCL blocks. The core building blocks are:"><link data-rh="true" rel="icon" href="/img/logo.svg"><link data-rh="true" rel="canonical" href="https://aiproxy.pages.dev/docs/configuration/"><link data-rh="true" rel="alternate" href="https://aiproxy.pages.dev/docs/configuration/" hreflang="en"><link data-rh="true" rel="alternate" href="https://aiproxy.pages.dev/docs/configuration/" hreflang="x-default"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Configuration","item":"https://aiproxy.pages.dev/docs/configuration"}]}</script><link rel="icon" type="image/svg+xml" href="/img/logo.svg">
 <meta name="robots" content="index, follow">
 <link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/assets/css/styles.e50caa8a.css">
-<script src="/assets/js/runtime~main.d8310c70.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.313c9080.js" defer="defer"></script>
 <script src="/assets/js/main.f0042d1c.js" defer="defer"></script>
 </head>
 <body>
@@ -303,6 +303,14 @@ the <code>copilot-&lt;name&gt;.json</code> sidecar is found next to <code>keys.j
 Copilot providers require their own local <code>credential_ref</code>. The token
 activates on restart/<code>SIGHUP</code>; re-run <code>login</code> with the same client ID/name
 and reload on <code>401</code>/<code>403</code>, revocation, or expiry.</p>
+<p>Copilot models with omitted or empty <code>capabilities</code> default to <code>chat</code>. On a
+declared model in HCL, JSON, or the managed catalog, set
+<code>capabilities = [&quot;responses&quot;]</code> for native Responses or <code>[&quot;messages&quot;]</code> for
+native Messages. When a model supports several operations, list each one you
+want to expose, such as <code>[&quot;chat&quot;, &quot;responses&quot;, &quot;messages&quot;]</code>.
+Copilot does not accept <code>protocol</code>; model-ID passthrough rules remain
+chat-only. See <a class="" href="/docs/providers-and-routing/#github-copilot">Copilot routing</a> for
+the mock-verified operation and discovery behavior.</p>
 <div class="language-hcl mb-6 overflow-hidden rounded-[1.5rem] border border-slate-200 bg-slate-950 text-slate-100 shadow-panel dark:border-slate-800 theme-code-block" style="--prism-color:#393A34;--prism-background-color:#f6f8fa"><div class="relative rounded-[inherit]"><pre tabindex="0" class="prism-code language-hcl codeBlock_qGQc thin-scrollbar" style="color:#393A34;background-color:#f6f8fa"><code class="codeBlockLines_p187"><div class="token-line" style="color:#393A34"><span class="token plain">provider &quot;openai&quot; &quot;backup&quot; {</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">  enabled = false</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">  model &quot;gpt-4o-mini&quot; {}</span><br></div><div class="token-line" style="color:#393A34"><span class="token plain">}</span><br></div></code></pre></div></div>
 <p>Provider <code>base_url</code> values must be absolute <code>https</code> URLs for remote upstreams.
 Plain <code>http</code> is accepted only for loopback development endpoints such as

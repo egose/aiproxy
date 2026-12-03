@@ -596,11 +596,9 @@ function _createMdxContent(props) {
               children: "github-copilot"
             })
           }), (0,jsx_runtime.jsx)(_components.td, {
-            children: "Pass-through chat-only adapter"
-          }), (0,jsx_runtime.jsxs)(_components.td, {
-            children: ["Device-flow login; ", (0,jsx_runtime.jsx)(_components.code, {
-              children: "credential_ref"
-            }), "; chat JSON/SSE only"]
+            children: "Native pass-through"
+          }), (0,jsx_runtime.jsx)(_components.td, {
+            children: "Device-flow login; chat by default, per-model Responses and Messages opt-ins (mock-verified)"
           })]
         }), (0,jsx_runtime.jsxs)(_components.tr, {
           children: [(0,jsx_runtime.jsx)(_components.td, {
@@ -931,19 +929,83 @@ function _createMdxContent(props) {
     }), "\n", (0,jsx_runtime.jsxs)(_components.p, {
       children: [(0,jsx_runtime.jsx)(_components.code, {
         children: "github-copilot"
-      }), " is a chat-only provider backed by a device-flow login. It\nserves ", (0,jsx_runtime.jsx)(_components.code, {
-        children: "POST /v1/chat/completions"
-      }), " (JSON and SSE); ", (0,jsx_runtime.jsx)(_components.code, {
-        children: "responses"
-      }), ", ", (0,jsx_runtime.jsx)(_components.code, {
-        children: "embeddings"
-      }), ",\n", (0,jsx_runtime.jsx)(_components.code, {
-        children: "images"
-      }), ", and audio are rejected before upstream I/O. The default origin is\n", (0,jsx_runtime.jsx)(_components.code, {
+      }), " uses a saved device-flow login for native JSON and SSE:"]
+    }), "\n", (0,jsx_runtime.jsxs)(_components.table, {
+      children: [(0,jsx_runtime.jsx)(_components.thead, {
+        children: (0,jsx_runtime.jsxs)(_components.tr, {
+          children: [(0,jsx_runtime.jsx)(_components.th, {
+            children: "Public POST"
+          }), (0,jsx_runtime.jsx)(_components.th, {
+            children: "Upstream POST"
+          }), (0,jsx_runtime.jsx)(_components.th, {
+            children: "Model capability"
+          })]
+        })
+      }), (0,jsx_runtime.jsxs)(_components.tbody, {
+        children: [(0,jsx_runtime.jsxs)(_components.tr, {
+          children: [(0,jsx_runtime.jsx)(_components.td, {
+            children: (0,jsx_runtime.jsx)(_components.code, {
+              children: "/v1/chat/completions"
+            })
+          }), (0,jsx_runtime.jsx)(_components.td, {
+            children: (0,jsx_runtime.jsx)(_components.code, {
+              children: "{base}/chat/completions"
+            })
+          }), (0,jsx_runtime.jsxs)(_components.td, {
+            children: [(0,jsx_runtime.jsx)(_components.code, {
+              children: "chat"
+            }), " (default)"]
+          })]
+        }), (0,jsx_runtime.jsxs)(_components.tr, {
+          children: [(0,jsx_runtime.jsx)(_components.td, {
+            children: (0,jsx_runtime.jsx)(_components.code, {
+              children: "/v1/responses"
+            })
+          }), (0,jsx_runtime.jsx)(_components.td, {
+            children: (0,jsx_runtime.jsx)(_components.code, {
+              children: "{base}/responses"
+            })
+          }), (0,jsx_runtime.jsxs)(_components.td, {
+            children: [(0,jsx_runtime.jsx)(_components.code, {
+              children: "responses"
+            }), " (explicit opt-in)"]
+          })]
+        }), (0,jsx_runtime.jsxs)(_components.tr, {
+          children: [(0,jsx_runtime.jsx)(_components.td, {
+            children: (0,jsx_runtime.jsx)(_components.code, {
+              children: "/v1/messages"
+            })
+          }), (0,jsx_runtime.jsx)(_components.td, {
+            children: (0,jsx_runtime.jsx)(_components.code, {
+              children: "{base}/v1/messages"
+            })
+          }), (0,jsx_runtime.jsxs)(_components.td, {
+            children: [(0,jsx_runtime.jsx)(_components.code, {
+              children: "messages"
+            }), " (explicit opt-in)"]
+          })]
+        })]
+      })]
+    }), "\n", (0,jsx_runtime.jsxs)(_components.p, {
+      children: ["Omitting ", (0,jsx_runtime.jsx)(_components.code, {
+        children: "capabilities"
+      }), " or setting ", (0,jsx_runtime.jsx)(_components.code, {
+        children: "[]"
+      }), " enables chat. Use ", (0,jsx_runtime.jsx)(_components.code, {
+        children: "[\"responses\"]"
+      }), " for\na Responses-only model, ", (0,jsx_runtime.jsx)(_components.code, {
+        children: "[\"messages\"]"
+      }), " for a Messages-only model, or list\nmultiple capabilities when the upstream model offers multiple endpoints. This\nworks for declared HCL/JSON models and managed models in the web provider form\nor admin API. An alias serves the operations common to all its targets. Copilot\nmodels do not use ", (0,jsx_runtime.jsx)(_components.code, {
+        children: "protocol"
+      }), ", and model-ID passthrough rules remain chat-only.\nThe default base is ", (0,jsx_runtime.jsx)(_components.code, {
         children: "https://api.githubcopilot.com"
-      }), "; ", (0,jsx_runtime.jsx)(_components.code, {
+      }), "; a ", (0,jsx_runtime.jsx)(_components.code, {
         children: "base_url"
-      }), " is an optional transport override\nonly and never changes auth or header behavior."]
+      }), " override\nretains its path prefix and uses the same credential and header policy. A\nbase ending in ", (0,jsx_runtime.jsx)(_components.code, {
+        children: "/v1"
+      }), " or ", (0,jsx_runtime.jsx)(_components.code, {
+        children: "/v1/"
+      }), " uses that segment once for Messages."]
     }), "\n", (0,jsx_runtime.jsx)(_components.p, {
       children: "Provisioning uses your own public OAuth client ID (no secret):"
     }), "\n", (0,jsx_runtime.jsx)(_components.pre, {
@@ -977,26 +1039,112 @@ function _createMdxContent(props) {
         children: "403"
       }), " means re-run ", (0,jsx_runtime.jsx)(_components.code, {
         children: "login"
-      }), " with the\nsame client ID/name and reload. The adapter sets its built-in headers\n(", (0,jsx_runtime.jsx)(_components.code, {
-        children: "Authorization"
-      }), " from the stored login, proxy ", (0,jsx_runtime.jsx)(_components.code, {
-        children: "User-Agent"
-      }), ",\n", (0,jsx_runtime.jsx)(_components.code, {
-        children: "X-GitHub-Api-Version"
+      }), " with the\nsame client ID/name and reload. All three operations use the stored bearer and\nthe configured ", (0,jsx_runtime.jsx)(_components.code, {
+        children: "user_agent"
+      }), " or ", (0,jsx_runtime.jsx)(_components.code, {
+        children: "forward_user_agent"
+      }), " policy. Chat uses\n", (0,jsx_runtime.jsx)(_components.code, {
+        children: "X-GitHub-Api-Version: 2026-06-01"
       }), ", ", (0,jsx_runtime.jsx)(_components.code, {
-        children: "Openai-Intent"
-      }), ", derived ", (0,jsx_runtime.jsx)(_components.code, {
-        children: "x-initiator: user"
-      }), ", vision\nonly on image bodies). Static inference may also add non-reserved\n", (0,jsx_runtime.jsx)(_components.a, {
+        children: "OpenAI-Intent: conversation-edits"
+      }), ", and\n", (0,jsx_runtime.jsx)(_components.code, {
+        children: "X-Initiator: user"
+      }), ". Responses and Messages use ", (0,jsx_runtime.jsx)(_components.code, {
+        children: "X-GitHub-Api-Version: 2026-08-01"
+      }), "\nand select ", (0,jsx_runtime.jsx)(_components.code, {
+        children: "Accept"
+      }), " from ", (0,jsx_runtime.jsx)(_components.code, {
+        children: "stream"
+      }), ":"]
+    }), "\n", (0,jsx_runtime.jsxs)(_components.ul, {
+      children: ["\n", (0,jsx_runtime.jsxs)(_components.li, {
+        children: ["Responses uses ", (0,jsx_runtime.jsx)(_components.code, {
+          children: "OpenAI-Intent: conversation"
+        }), " and sets ", (0,jsx_runtime.jsx)(_components.code, {
+          children: "Copilot-Vision-Request: true"
+        }), "\nfor ", (0,jsx_runtime.jsx)(_components.code, {
+          children: "input_image"
+        }), " parts in ", (0,jsx_runtime.jsx)(_components.code, {
+          children: "input[].content"
+        }), " or in tool-result output. It omits\nAnthropic version and beta headers. See the ", (0,jsx_runtime.jsx)(_components.a, {
+          href: "/docs/config-examples#opt-in-to-native-responses",
+          children: "Responses example"
+        }), "."]
+      }), "\n", (0,jsx_runtime.jsxs)(_components.li, {
+        children: ["Messages uses ", (0,jsx_runtime.jsx)(_components.code, {
+          children: "OpenAI-Intent: messages-proxy"
+        }), " and fixed ", (0,jsx_runtime.jsx)(_components.code, {
+          children: "Anthropic-Version: 2023-06-01"
+        }), ".\nIt sets ", (0,jsx_runtime.jsx)(_components.code, {
+          children: "Copilot-Vision-Request: true"
+        }), " for ", (0,jsx_runtime.jsx)(_components.code, {
+          children: "image"
+        }), " blocks in ", (0,jsx_runtime.jsx)(_components.code, {
+          children: "messages[].content"
+        }), "\nor in a ", (0,jsx_runtime.jsx)(_components.code, {
+          children: "tool_result"
+        }), " block's ", (0,jsx_runtime.jsx)(_components.code, {
+          children: "content"
+        }), ". It forwards native thinking and tool\nblocks without encrypted-reasoning stripping. See the ", (0,jsx_runtime.jsx)(_components.a, {
+          href: "/docs/config-examples#opt-in-to-native-messages",
+          children: "Messages example"
+        }), "."]
+      }), "\n"]
+    }), "\n", (0,jsx_runtime.jsxs)(_components.p, {
+      children: ["Responses and Messages protect these operation-specific headers from both\n", (0,jsx_runtime.jsx)(_components.a, {
         href: "/docs/configuration#fixed-upstream-headers",
         children: "fixed upstream headers"
-      }), ".\nInbound auth/cookies/", (0,jsx_runtime.jsx)(_components.code, {
-        children: "x-api-key"
-      }), "/caller Copilot metadata are stripped.\n", (0,jsx_runtime.jsx)(_components.code, {
+      }), " and\n", (0,jsx_runtime.jsx)(_components.code, {
+        children: "forward_headers"
+      }), ", and omit beta, initiator, Copilot identity, and interaction\nmetadata. Other allowed headers keep their normal precedence. Beta-dependent\nfeatures and access to tools, thinking, caching, and vision are unverified live."]
+    }), "\n", (0,jsx_runtime.jsxs)(_components.p, {
+      children: ["Run ", (0,jsx_runtime.jsx)(_components.code, {
+        children: "aiproxy models -p '<provider-label>' --upstream"
+      }), " with the configured\nprovider label to query ", (0,jsx_runtime.jsx)(_components.code, {
         children: "GET {base}/models"
-      }), " listing shares the same auth\nwithout changing the static proxy inventory. See ", (0,jsx_runtime.jsx)(_components.code, {
-        children: "examples/github-copilot.hcl"
-      }), "\nfor a complete config."]
+      }), " using the saved login. The listing\nshows recognized paths from each model's ", (0,jsx_runtime.jsx)(_components.code, {
+        children: "supported_endpoints"
+      }), ":\n", (0,jsx_runtime.jsx)(_components.code, {
+        children: "/chat/completions"
+      }), ", ", (0,jsx_runtime.jsx)(_components.code, {
+        children: "/responses"
+      }), ", and ", (0,jsx_runtime.jsx)(_components.code, {
+        children: "/v1/messages"
+      }), ". ", (0,jsx_runtime.jsx)(_components.code, {
+        children: "unknown"
+      }), " means the\nlist is missing, malformed, empty, or contains no recognized paths. The\n", (0,jsx_runtime.jsx)(_components.code, {
+        children: "configured as"
+      }), " and ", (0,jsx_runtime.jsx)(_components.code, {
+        children: "not in config"
+      }), " markers describe local model mappings.\nThe listing is advisory: it leaves configuration and serving capabilities\nunchanged and does not establish entitlement or inference success."]
+    }), "\n", (0,jsx_runtime.jsx)(_components.p, {
+      children: "When troubleshooting Copilot inference:"
+    }), "\n", (0,jsx_runtime.jsxs)(_components.ul, {
+      children: ["\n", (0,jsx_runtime.jsxs)(_components.li, {
+        children: ["Local ", (0,jsx_runtime.jsx)(_components.code, {
+          children: "404 model_not_found"
+        }), ": check the public ", (0,jsx_runtime.jsx)(_components.code, {
+          children: "<provider-label>/<model-name>"
+        }), "\nin the proxy's model list (", (0,jsx_runtime.jsx)(_components.code, {
+          children: "GET /v1/models"
+        }), " with the caller's credentials).\nAn upstream model ID is not automatically available through the proxy."]
+      }), "\n", (0,jsx_runtime.jsxs)(_components.li, {
+        children: ["Local ", (0,jsx_runtime.jsx)(_components.code, {
+          children: "400 unsupported_operation"
+        }), ": the model resolved. Check its local\n", (0,jsx_runtime.jsx)(_components.code, {
+          children: "capabilities"
+        }), "; advertised ", (0,jsx_runtime.jsx)(_components.code, {
+          children: "/responses"
+        }), " and ", (0,jsx_runtime.jsx)(_components.code, {
+          children: "/v1/messages"
+        }), " paths still require\nexplicit opt-in."]
+      }), "\n", (0,jsx_runtime.jsxs)(_components.li, {
+        children: ["Upstream error after dispatch: check the configured ", (0,jsx_runtime.jsx)(_components.code, {
+          children: "upstream_name"
+        }), " (or\nmodel name when omitted) against the listed upstream ID and check whether\nthe model advertises the requested endpoint. Verify the configured credential\nhas access to that model and endpoint. With access logging enabled, the\n", (0,jsx_runtime.jsx)(_components.code, {
+          children: "upstream request finished"
+        }), " entry for a direct call includes any status\nreceived from Copilot."]
+      }), "\n"]
     }), "\n", (0,jsx_runtime.jsxs)(_components.p, {
       children: ["With multi-tenancy enabled, the web provider form offers Connect GitHub as a\ndatabase alternative to the CLI sidecar above: enter the same explicitly\nsupplied public OAuth client ID, approve at the shown URL with the shown code,\nthen save the provider to apply. The server stores the result as an\nAES-GCM-encrypted database credential (same database encryption key required\non every instance); the browser never receives tokens. Unfinished sessions\nexpire and are reaped by a bounded per-minute cleanup, and activation applies\nto the receiving instance only. See ", (0,jsx_runtime.jsx)(_components.a, {
         href: "/docs/operations",
@@ -1207,8 +1355,12 @@ function _createMdxContent(props) {
             children: (0,jsx_runtime.jsx)(_components.code, {
               children: "chat"
             })
-          }), (0,jsx_runtime.jsx)(_components.td, {
-            children: "None"
+          }), (0,jsx_runtime.jsxs)(_components.td, {
+            children: [(0,jsx_runtime.jsx)(_components.code, {
+              children: "responses"
+            }), ", ", (0,jsx_runtime.jsx)(_components.code, {
+              children: "messages"
+            })]
           })]
         }), (0,jsx_runtime.jsxs)(_components.tr, {
           children: [(0,jsx_runtime.jsx)(_components.td, {
@@ -1285,13 +1437,13 @@ function _createMdxContent(props) {
         children: "responses"
       }), "), and capabilities outside the protocol-served set fail validation. Rules must declare their capabilities explicitly. ", (0,jsx_runtime.jsx)(_components.code, {
         children: "POST /v1/messages"
-      }), " is native Anthropic passthrough served only by ", (0,jsx_runtime.jsx)(_components.code, {
+      }), " serves native Anthropic-shaped payloads on ", (0,jsx_runtime.jsx)(_components.code, {
         children: "anthropic"
-      }), " and by ", (0,jsx_runtime.jsx)(_components.code, {
+      }), ", ", (0,jsx_runtime.jsx)(_components.code, {
         children: "messages"
-      }), "-protocol Zen/Go routes; rules must explicitly include ", (0,jsx_runtime.jsx)(_components.code, {
+      }), "-protocol Zen/Go routes, and Copilot models that explicitly enable ", (0,jsx_runtime.jsx)(_components.code, {
         children: "messages"
-      }), " to serve it."]
+      }), ". On Copilot, this capability is available only on declared models."]
     }), "\n", (0,jsx_runtime.jsxs)(_components.h2, {
       id: "get-v1models-metadata",
       children: [(0,jsx_runtime.jsx)(_components.code, {

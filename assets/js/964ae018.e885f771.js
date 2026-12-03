@@ -357,7 +357,7 @@ function _createMdxContent(props) {
           }), (0,jsx_runtime.jsx)(_components.td, {
             children: "JSON and SSE native (messages protocol only)"
           }), (0,jsx_runtime.jsx)(_components.td, {
-            children: "No"
+            children: "JSON and SSE (explicit opt-in)"
           }), (0,jsx_runtime.jsx)(_components.td, {
             children: "No"
           }), (0,jsx_runtime.jsx)(_components.td, {
@@ -405,7 +405,7 @@ function _createMdxContent(props) {
           }), (0,jsx_runtime.jsx)(_components.td, {
             children: "JSON and SSE native or translated subset"
           }), (0,jsx_runtime.jsx)(_components.td, {
-            children: "No"
+            children: "JSON and SSE (explicit opt-in)"
           }), (0,jsx_runtime.jsx)(_components.td, {
             children: "JSON and SSE"
           }), (0,jsx_runtime.jsx)(_components.td, {
@@ -617,8 +617,12 @@ function _createMdxContent(props) {
             children: (0,jsx_runtime.jsx)(_components.code, {
               children: "chat"
             })
-          }), (0,jsx_runtime.jsx)(_components.td, {
-            children: "None"
+          }), (0,jsx_runtime.jsxs)(_components.td, {
+            children: [(0,jsx_runtime.jsx)(_components.code, {
+              children: "responses"
+            }), ", ", (0,jsx_runtime.jsx)(_components.code, {
+              children: "messages"
+            })]
           })]
         }), (0,jsx_runtime.jsxs)(_components.tr, {
           children: [(0,jsx_runtime.jsx)(_components.td, {
@@ -715,7 +719,7 @@ function _createMdxContent(props) {
       }), "\n", (0,jsx_runtime.jsxs)(_components.li, {
         children: [(0,jsx_runtime.jsx)(_components.code, {
           children: "POST /v1/messages"
-        }), " supports JSON and SSE (Anthropic shape, Anthropic-family targets only)"]
+        }), " supports JSON and SSE in the native Anthropic shape for the targets in the provider matrix above"]
       }), "\n", (0,jsx_runtime.jsx)(_components.li, {
         children: "translated providers map their upstream streaming format back into OpenAI-compatible SSE chunks"
       }), "\n"]
@@ -3081,21 +3085,21 @@ function _createMdxContent(props) {
       }), "\n", (0,jsx_runtime.jsxs)(_components.li, {
         children: [(0,jsx_runtime.jsx)(_components.code, {
           children: "github-copilot"
-        }), " is chat-only pass-through: ", (0,jsx_runtime.jsx)(_components.code, {
-          children: "POST /v1/chat/completions"
-        }), "\nserves JSON and SSE, and every other operation (including ", (0,jsx_runtime.jsx)(_components.code, {
+        }), " serves native chat, Responses, and Messages JSON and SSE.\nModels with omitted or empty capabilities serve chat. ", (0,jsx_runtime.jsx)(_components.code, {
+          children: "POST /v1/responses"
+        }), "\nand ", (0,jsx_runtime.jsx)(_components.code, {
+          children: "POST /v1/messages"
+        }), " require ", (0,jsx_runtime.jsx)(_components.code, {
           children: "responses"
-        }), ",\n", (0,jsx_runtime.jsx)(_components.code, {
-          children: "embeddings"
-        }), ", ", (0,jsx_runtime.jsx)(_components.code, {
-          children: "images"
-        }), ", and audio) is rejected before upstream I/O.\n", (0,jsx_runtime.jsx)(_components.code, {
+        }), " and ", (0,jsx_runtime.jsx)(_components.code, {
+          children: "messages"
+        }), ", respectively, on\nthe declared model or all targets of an alias. Messages preserves native\nthinking and tool blocks and forwards native SSE events and JSON errors.\nModel-ID passthrough rules serve chat only. Unsupported inference operations\nare rejected locally. ", (0,jsx_runtime.jsx)(_components.code, {
           children: "GET /v1/models"
         }), " and ", (0,jsx_runtime.jsx)(_components.code, {
           children: "GET /v1/billing/usage"
-        }), " stay proxy-owned with no\nupstream calls. ", (0,jsx_runtime.jsx)(_components.strong, {
-          children: "Hermetically verified; live GitHub compatibility unverified."
-        }), "\nThese capability matrices describe implemented behavior, not verified GitHub\naccess. See ", (0,jsx_runtime.jsx)(_components.a, {
+        }), " are proxy-owned.\n", (0,jsx_runtime.jsx)(_components.strong, {
+          children: "Mock-verified; live GitHub compatibility unverified."
+        }), " See\n", (0,jsx_runtime.jsx)(_components.a, {
           href: "/docs/operations#mock-only-copilot-verification",
           children: "mock-only verification"
         }), "."]
